@@ -160,6 +160,7 @@ when he is happy with it, not before.
 - Passphrases and keys are never logged, never put in an Intent, never written to the index.
 - Install only on the device asked for. Nomad by default: `SN078D10012852`. The Manta is
   `SN100C10023972` and identifies as a Nomad, so target by serial.
+  MINI is the Penstar eNote Mini, `9619626100000084` (adb says HANVON `N10mini`; Android 14).
 
 ## Related repositories
 
