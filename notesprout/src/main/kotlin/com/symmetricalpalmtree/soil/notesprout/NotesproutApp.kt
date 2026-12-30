@@ -3,7 +3,7 @@ package com.symmetricalpalmtree.soil.notesprout
 import android.app.Application
 import android.os.Handler
 import android.os.Looper
-import com.symmetricalpalmtree.gpaper.ratta.RattaEngine
+import com.symmetricalpalmtree.soil.paper.ink.PaperEngines
 import com.symmetricalpalmtree.soil.seam.ISeamClient
 import com.symmetricalpalmtree.soil.seamkit.SeamConnection
 import kotlinx.coroutines.CoroutineScope
@@ -66,7 +66,7 @@ class NotesproutApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        RattaEngine.register()
+        PaperEngines.register()
         soil = SeamConnection(this, BuildConfig.SOIL_PACKAGE)
     }
 
