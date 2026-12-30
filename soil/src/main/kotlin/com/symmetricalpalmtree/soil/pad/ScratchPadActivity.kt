@@ -1,5 +1,9 @@
 package com.symmetricalpalmtree.soil.pad
 
+import com.symmetricalpalmtree.soil.paper.chrome.PenIdle
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
+import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.seamkit.clip.InkClip
 import com.symmetricalpalmtree.soil.seamkit.clip.ClipEnvelope
 import com.symmetricalpalmtree.soil.seam.SeamClip
@@ -299,6 +303,20 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
         // Chrome moved/appeared/disappeared: re-push the exclusion rects once the pass settles.
         binding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> binding.root.post { pushExclusions() } }
         // Both bars hide and show together on a finger double-tap, opening as they were left.
+        touchlessEntries = TouchlessTools.install(
+            binding.btnBack.parent as LinearLayout,
+            onHome = { exitHome { SoilHome.open(this, packageName) } },
+            onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
+            onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
+            onPageMenu = { showPageSheet() },
+        )
+        if (FingerTouch.absent) {
+            // The longer row of tools reaches the centre: the title goes to the bottom bar's
+            // start, where a notebook's name is.
+            binding.topBarRow.removeView(binding.title)
+            (binding.title.layoutParams as FrameLayout.LayoutParams).gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+            binding.bottomBarRow.addView(binding.title)
+        }
         initChrome(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { exit() }
@@ -410,6 +428,11 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
         // Absent, never disabled, while the clipboard holds no page.
         if (clipKind == ClipEnvelope.KIND_PAGE) {
             sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_clipboard, getString(R.string.scratch_paste_page)) { runPageOp { pastePage() } }
+        }
+        // Two fingers insert a page; without them the sheet does.
+        if (FingerTouch.absent) {
+            sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_file_plus, getString(com.symmetricalpalmtree.soil.paper.R.string.insert_page_before)) { gestureListener.onInsertBefore() }
+                .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_file_plus, getString(com.symmetricalpalmtree.soil.paper.R.string.insert_page_after)) { gestureListener.onInsertAfter() }
         }
         sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_trash, getString(R.string.scratch_delete_page)) { confirmDeletePage() }
         sheet.show()
@@ -599,6 +622,8 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
     }
 
     // ── Page gestures → operations ───────────────────────────────────────────
+
+    override fun onPageButton(forward: Boolean) = if (forward) gestureListener.onFlipNext() else gestureListener.onFlipPrevious()
 
     private val gestureListener = object : PageGestures.Listener {
         override fun onFlipNext() = runPageOp {

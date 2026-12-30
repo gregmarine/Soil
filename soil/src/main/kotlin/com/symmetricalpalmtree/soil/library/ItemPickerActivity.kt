@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import android.view.KeyEvent
 import com.symmetricalpalmtree.soil.R
 import com.symmetricalpalmtree.soil.data.index.Item
 import com.symmetricalpalmtree.soil.export.AppRenderers
@@ -14,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.symmetricalpalmtree.soil.data.index.SoilIndex
 import com.symmetricalpalmtree.soil.databinding.ActivityItemPickerBinding
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.seam.Seam
 import com.symmetricalpalmtree.soil.seam.SeamCallerCheck
@@ -29,6 +31,10 @@ class ItemPickerActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityItemPickerBinding
     private lateinit var browser: LibraryBrowser
+
+    /** The page buttons of a device without finger touch press the pager. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        (::binding.isInitialized && DeviceButtons.pager(event, binding.browser.btnPrev, binding.browser.btnNext)) || super.dispatchKeyEvent(event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

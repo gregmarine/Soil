@@ -368,6 +368,13 @@ abstract class InkScreenActivity<A : Any> : PaperScreenActivity() {
         leaveWhenFlushed()
     }
 
+    /** The Home button: this screen leaves as Back does, flushed first, and [goHome] runs last. */
+    protected fun exitHome(goHome: () -> Unit) {
+        if (closing) return
+        afterExit = goHome
+        exit()
+    }
+
     private fun leaveWhenFlushed() {
         val page = inkPage ?: run { leaveNow(); return }
         appScope.launch {

@@ -26,12 +26,15 @@ import com.symmetricalpalmtree.soil.paper.chrome.LassoPopup
 import com.symmetricalpalmtree.soil.paper.chrome.PageGestures
 import com.symmetricalpalmtree.soil.paper.chrome.PaperChrome
 import com.symmetricalpalmtree.soil.paper.chrome.PaperToolbar
+import com.symmetricalpalmtree.soil.paper.chrome.PenIdle
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
 import com.symmetricalpalmtree.soil.paper.core.ActionSheetDialog
 import com.symmetricalpalmtree.soil.paper.core.CalendarDates
 import com.symmetricalpalmtree.soil.paper.core.CalendarTarget
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.paper.core.Slog
+import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.paper.ink.InkAction
 import com.symmetricalpalmtree.soil.paper.ink.InkPage
@@ -352,6 +355,13 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
         // Both bars hide and show together on a finger double-tap in the band or on a Day page,
         // opening as they were left. The grid is full page either way — hiding the bars only
         // uncovers what is already drawn there.
+        touchlessEntries = TouchlessTools.install(
+            binding.btnBack.parent as LinearLayout,
+            onHome = { exitHome { SoilHome.open(this, BuildConfig.SOIL_PACKAGE) } },
+            onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
+            onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
+            onPageMenu = { showPageSheet() },
+        )
         initChrome(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { exit() }
@@ -439,6 +449,8 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
     }
 
     // ── Page gestures → operations ───────────────────────────────────────────
+
+    override fun onPageButton(forward: Boolean) = if (forward) gestureListener.onFlipNext() else gestureListener.onFlipPrevious()
 
     private val gestureListener = object : PageGestures.Listener {
         override fun onFlipNext() = runPageOp { step(forward = true) }

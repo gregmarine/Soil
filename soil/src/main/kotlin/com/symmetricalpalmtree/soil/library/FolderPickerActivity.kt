@@ -15,11 +15,13 @@ import androidx.appcompat.widget.AppCompatImageView
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import android.view.KeyEvent
 import com.symmetricalpalmtree.soil.R
 import com.symmetricalpalmtree.soil.data.index.LibraryStore
 import com.symmetricalpalmtree.soil.data.index.SoilIndex
 import com.symmetricalpalmtree.soil.data.index.TemplateStore
 import com.symmetricalpalmtree.soil.databinding.ActivityFolderPickerBinding
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.paper.templates.TemplateIds
@@ -49,6 +51,10 @@ class FolderPickerActivity : AppCompatActivity() {
     private var busy = false
 
     private val moveId: String? get() = intent.getStringExtra(EXTRA_MOVE_ID)
+
+    /** The page buttons of a device without finger touch press the pager. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        (::binding.isInitialized && DeviceButtons.pager(event, binding.btnPrev, binding.btnNext)) || super.dispatchKeyEvent(event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.lifecycleScope
+import android.view.KeyEvent
 import com.symmetricalpalmtree.soil.bibleref.*
 import com.symmetricalpalmtree.soil.biblesprout.databinding.ActivityBibleBinding
 import com.symmetricalpalmtree.soil.biblesprout.reader.ChapterPaginator
@@ -24,9 +25,12 @@ import com.symmetricalpalmtree.soil.biblesprout.reader.PageMark
 import com.symmetricalpalmtree.soil.biblesprout.reader.ReaderView
 import com.symmetricalpalmtree.soil.paper.chrome.BacklinksModel
 import com.symmetricalpalmtree.soil.paper.chrome.BacklinksPanel
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.ListSwipe
 import com.symmetricalpalmtree.soil.paper.core.Slog
+import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.seam.BibleAddress
 import com.symmetricalpalmtree.soil.seam.ISeamStore
@@ -150,6 +154,10 @@ class BibleActivity : AppCompatActivity() {
     /** The "Loading…" line, shown only if the work outlasts [LOADING_DELAY_MS]. */
     private val showLoading = Runnable { binding.loading.visibility = View.VISIBLE }
 
+    /** The page buttons of a device without finger touch press the pager. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        (::binding.isInitialized && DeviceButtons.pager(event, binding.btnPrevPage, binding.btnNextPage)) || super.dispatchKeyEvent(event)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         landing = landingFromIntent()
@@ -183,6 +191,7 @@ class BibleActivity : AppCompatActivity() {
         binding.title.setText(R.string.bible_title)
         binding.btnBack.setOnClickListener { finish() }
         binding.btnBack.setOnLongClickListener { hint(R.string.cd_bible_back) }
+        TouchlessTools.home(binding.startGroup) { SoilHome.open(this, BuildConfig.SOIL_PACKAGE); finish() }
         // Two doors to the same panel: the button, and the title that names where you are.
         binding.btnContents.setOnClickListener { openContents() }
         binding.btnContents.setOnLongClickListener { hint(R.string.cd_bible_contents) }

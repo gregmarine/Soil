@@ -13,6 +13,8 @@ import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.AppCompatTextView
 import com.symmetricalpalmtree.soil.notesprout.R
+import com.symmetricalpalmtree.soil.paper.core.DeviceButton
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.seam.SeamItem
 import java.util.Date
 
@@ -133,6 +135,9 @@ open class EdgeListPanel<T>(
             )
         }
         dlg.setContentView(root)
+        dlg.setOnKeyListener { _, _, event ->
+            DeviceButtons.handle(event) { if (it == DeviceButton.PREVIOUS) turn(page - 1) else if (it == DeviceButton.NEXT) turn(page + 1) }
+        }
         dlg.window?.let { w ->
             w.setBackgroundDrawableResource(android.R.color.transparent)
             w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)

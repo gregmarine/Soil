@@ -9,6 +9,7 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import android.view.KeyEvent
 import com.symmetricalpalmtree.soil.R
 import com.symmetricalpalmtree.soil.bootstrap.KeyGate
 import com.symmetricalpalmtree.soil.bootstrap.Library
@@ -24,6 +25,8 @@ import com.symmetricalpalmtree.soil.library.LibraryPrefs
 import com.symmetricalpalmtree.soil.library.NewDocument
 import com.symmetricalpalmtree.soil.library.NewNotebookActivity
 import com.symmetricalpalmtree.soil.databinding.ActivityHomeBinding
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
 import com.symmetricalpalmtree.soil.paper.templates.TemplatePick
 import com.symmetricalpalmtree.soil.seam.Seam
 import com.symmetricalpalmtree.soil.templates.TemplatesActivity
@@ -94,6 +97,23 @@ class HomeActivity : AppCompatActivity() {
                 if (!isFinishing && !isDestroyed) Dialogs.problem(this@HomeActivity, R.string.library_change_failed_title, R.string.library_change_failed_body)
             }
         }
+    }
+
+    /** The page buttons of a device without finger touch press the pager of the view showing. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (::binding.isInitialized) {
+            val library = showing == Showing.LIBRARY
+            val previous = if (library) binding.browser.btnPrev else binding.btnDrawerPrev
+            val next = if (library) binding.browser.btnNext else binding.btnDrawerNext
+            if (DeviceButtons.pager(event, previous, next)) return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    /** Home, from an app without the side menu: the Garden, not the drawer the app came from. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (FingerTouch.absent && ::binding.isInitialized) show(Showing.LIBRARY)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -172,7 +192,8 @@ class HomeActivity : AppCompatActivity() {
                 }
                 launch {
                     SoilBarService.running.collect { on ->
-                        binding.shellNote.visibility = if (on) View.GONE else View.VISIBLE
+                        // Without finger touch there is no side menu to miss.
+                        binding.shellNote.visibility = if (on || FingerTouch.absent) View.GONE else View.VISIBLE
                     }
                 }
                 launch {

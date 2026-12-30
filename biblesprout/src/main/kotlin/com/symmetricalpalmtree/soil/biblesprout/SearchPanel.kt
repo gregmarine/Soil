@@ -27,6 +27,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.ListSwipe
 import com.symmetricalpalmtree.soil.paper.core.Slog
 
@@ -166,6 +167,7 @@ class SearchPanel(
 
         btnFirst.setOnClickListener { goToListPage(0) }
         btnPrev.setOnClickListener { goToListPage(listPage - 1) }
+        dialog.setOnKeyListener { _, _, event -> DeviceButtons.pager(event, btnPrev, btnNext) }
         btnNext.setOnClickListener { goToListPage(listPage + 1) }
         btnLast.setOnClickListener { goToListPage(ContentsModel.pageCount(hitCount(), itemsPerPage) - 1) }
 

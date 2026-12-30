@@ -31,8 +31,11 @@ import com.symmetricalpalmtree.soil.docsprout.editor.bible.ReferenceLinker
 import com.symmetricalpalmtree.soil.docsprout.editor.rich.RichOps
 import com.symmetricalpalmtree.soil.markdown.rich.RichParse
 import com.symmetricalpalmtree.soil.markdown.rich.RichWrite
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.Slog
+import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.seam.ISeamItem
 import com.symmetricalpalmtree.soil.seam.Seam
@@ -152,6 +155,7 @@ class DocumentActivity : AppCompatActivity() {
         TopGuard.applyInsetPadding(binding.root)
         prefs = DocsproutPrefs(this)
         binding.btnBack.setOnClickListener { finish() }
+        TouchlessTools.home(binding.btnBack.parent as android.widget.LinearLayout) { SoilHome.open(this, com.symmetricalpalmtree.soil.docsprout.BuildConfig.SOIL_PACKAGE); finish() }
         buildChrome()
         binding.editor.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -333,6 +337,7 @@ class DocumentActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (opened && shortcuts.handle(event)) return true
+        if (opened && DeviceButtons.scroller(event, surface())) return true
         return super.dispatchKeyEvent(event)
     }
 

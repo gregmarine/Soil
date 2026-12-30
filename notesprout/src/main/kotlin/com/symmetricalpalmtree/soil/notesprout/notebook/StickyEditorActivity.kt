@@ -30,6 +30,8 @@ import com.symmetricalpalmtree.soil.paper.chrome.PaperToolbar
 import com.symmetricalpalmtree.soil.paper.chrome.PenShadeGlyph
 import com.symmetricalpalmtree.soil.paper.chrome.ShadeIcon
 import com.symmetricalpalmtree.soil.paper.chrome.SnapToggle
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
 import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.paper.core.InkTones
 import com.symmetricalpalmtree.soil.paper.core.Slog
@@ -166,6 +168,13 @@ class StickyEditorActivity : InkScreenActivity<InkAction>(), NotesproutApp.Front
         )
         gestures = PageGestures(host = paper.asView(), isPenActive = { paper.isPenActive }, standDown = { selectionActive }, overChrome = { chrome.overChrome(it) }, listener = gestureListener)
         binding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> binding.root.post { pushExclusions() } }
+        // No Home here: a note leaves to its notebook, which has one.
+        touchlessEntries = TouchlessTools.install(
+            binding.btnBack.parent as LinearLayout, onHome = null,
+            onUndo = { gestureListener.onUndo() }, onRedo = { gestureListener.onRedo() }, onPageMenu = null,
+        )
+        // The longer row of tools reaches the centre: the title gives way to the far edge.
+        if (FingerTouch.absent) (binding.title.layoutParams as FrameLayout.LayoutParams).gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
         initChrome(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { exit() }

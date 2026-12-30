@@ -12,6 +12,8 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.symmetricalpalmtree.gpaper.core.PaperView
 import com.symmetricalpalmtree.gpaper.core.Tool
+import com.symmetricalpalmtree.soil.paper.core.DeviceButton
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import com.symmetricalpalmtree.soil.paper.chrome.ChromeBand
@@ -87,11 +89,36 @@ abstract class PaperScreenActivity : AppCompatActivity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode in BAR_KEY_FIRST..BAR_KEY_LAST) onBarKey(event)
+        if (DeviceButtons.handle(event) { if (opened && !closing) onDeviceButton(it) }) return true
         return super.dispatchKeyEvent(event)
     }
 
     /** A side-bar key, as the window received it. Observed only; nothing is consumed. */
     protected open fun onBarKey(event: KeyEvent) {}
+
+    /**
+     * MINI's buttons on a paper screen (`FingerTouch`): the pages, the toolbars, the Contents.
+     * Each waits for the pen, as every act that puts a frame on the glass does.
+     */
+    private fun onDeviceButton(button: DeviceButton) = whenPenIdle {
+        if (!opened || closing || isFinishing || isDestroyed) return@whenPenIdle
+        when (button) {
+            DeviceButton.PREVIOUS -> onPageButton(forward = false)
+            DeviceButton.NEXT -> onPageButton(forward = true)
+            DeviceButton.TOOLBARS -> toggleChrome()
+            DeviceButton.CONTENTS -> onContentsButton()
+        }
+    }
+
+    /** The page buttons: what this screen's sideways swipe does. Nothing on a screen of one page. */
+    protected open fun onPageButton(forward: Boolean) {}
+
+    /** The Contents button. Only a notebook has a Contents so far. */
+    protected open fun onContentsButton() {}
+
+    /** The collapsed toolbar's share of the touchless buttons: set by the screen before
+     *  [initChrome], from `TouchlessTools.install`. Empty where a finger works. */
+    protected var touchlessEntries: List<CollapsedChrome.Entry> = emptyList()
 
     private var problemShowing = false
 
@@ -433,7 +460,7 @@ abstract class PaperScreenActivity : AppCompatActivity() {
             canOpen = { opened && !closing },
             // Back at the top of the column (Greg, 2026-10-10), wherever a screen listed it.
             leading = listOfNotNull(backEntry()),
-            overflow = collapsedOverflow().filter { it.mirrors !== backButtonView },
+            overflow = touchlessEntries + collapsedOverflow().filter { it.mirrors !== backButtonView },
             // The eraser's own sub-bar is the one other thing that could be up: it belongs to the
             // bar's eraser button, which is not on the glass while the rows are.
             onOpen = { hideFloatingBars() },
