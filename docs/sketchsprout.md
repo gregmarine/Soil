@@ -16,7 +16,7 @@ copied page by page through the clipboard, made from a notebook by Convert, and 
 | `:sketchsprout` | The app: `SketchActivity` on `:paper`'s `PaperScreenActivity` in g-paper's RASTER page mode; `SketchbookSchema`, `SketchbookSql`, `SketchbookStore`, `SketchRow`; the rasters (`RasterRows`, `RasterImage`, `ImageHeader`, `RasterTiles`, `RasterEffort`, `PageFlatten`, `GuideRows`); the saves (`SketchSaver`, `SketchSaveGovernor`, `SketchSaveCadence`, `PushTracker`); the screen's pieces (`SketchToolbar`, `SketchToolState`, `SketchPalette`, `SmudgeRub`, `SketchEdit`, `PageTurn`, `GuideState`, `GridLayout`, `GuideSheet`, `GuidesBar`, `SketchGuides`); `export.RenderService`, `Relabel`, `RenderPlan`; `ingest.InkIngest`; `clip.SketchPageClip`, `SketchClipboard`; `MainActivity`, `SketchsproutApp`, `SketchPrefs` |
 | `:paper` | Shared since this effort: `CoverSnapshot` (from Notesprout), `ShadeIcon.pencil` / `marker` and their fill glyphs, the icons `pencil-plus`, `scribble` and `marker` (Tabler `highlight`); `PaperToolbar`, `CollapsedTools` and `CollapsedChrome.PenKinds` taking N pen kinds (a kind an index), `PaletteBar`'s size rows |
 | `:seam` | `EXTRA_PAGE_OF_ITEM` (the item picker straight at one item's pages); the value cap raised to 16 MiB (`SeamLimits`) |
-| g-paper | 0.1.68: `RasterLayer.MARKER`, a third raster drawn over the other two, translucent, previewed live on the Supernote; 0.1.69: `MarkerTrim`, the marker's ends kept flat; 0.1.70: the code review's Phase 53 — `getPageRaster` throws on a failed copy, a lost lift is committed before a swap, a short marker scrub is a dab |
+| g-paper | 0.1.68: `RasterLayer.MARKER`, a third raster drawn over the other two, translucent, previewed live on the Supernote; 0.1.69: `MarkerTrim`, the marker's ends kept flat; 0.1.70: the code review's Phase 53 — `getPageRaster` throws on a failed copy, a lost lift is committed before a swap, a short marker scrub is a dab; 0.1.72: the marker is round at both ends, `MarkerTrim` is gone |
 | `:soil` | New sketchbook on the library's top bar; `NewNotebookActivity` with a kind and its "Creating…" cover; the item picker taking several kinds and one item's pages; the index's cover from any kind; SQLCipher's cursor window sized above the seam's cap; the Scratch Pad's menu icon |
 | Notesprout | Convert page / notebook to sketchbook on the page sheet; the picker's "Notebook or sketchbook page" shelf; a page of another kind handed to Soil with its page; the next-page arrow inserting past the last page (the pad's too) |
 
@@ -259,8 +259,12 @@ at the pause; drawing in the app's window lagged too far to use.
   pages, and next on the last page makes one. The Smudge tool stands for the finger rub.
 - The eraser and the smudge go through the window, since the ink layer can only darken: a slight
   lag, more on the eraser. For the same reason a pale shade over a dark one shows at the lift.
-- Left as they are until Greg sketches in earnest: the marker's start shifts a little in its first
-  1.5 mm, and there is a slight change at the lift, mostly with the marker.
+- The marker is round at both ends, on every device (Greg, 2026-12-31, g-paper 0.1.72): its flat
+  end turned as the stroke found its direction, so the first mark shifted. A stroke reaches half
+  its width past where the pen started and stopped.
+- Here alone the marker's dots lie in a fine regular weave (g-paper's `MarkerScreen`): the panel drives afresh
+  every white pixel shut in by black ones, which was a change at the lift. One coat no longer
+  changes; where coats overlap a slight refresh is left, which Greg finds acceptable (test 30).
 - A fine pencil keeps the start of a small letter: g-paper's landing trim now scales with the
   lead. That is shared code, so it changes the Supernote's pencil too; Greg tried it on the
   Nomad in g-paper's demo (test 24, 2026-12-31): letters whole, clean starts, the pencil as before.
