@@ -116,6 +116,9 @@ Supernote. A Supernote shows no seedling there and keeps its side menu.
   The popup's two columns are sized by their widest names (`MenuColumns`), so the paper beside
   the names is the same on both sides; the side menu keeps its halves.
 - On the collapsed toolbar it stands right under Back, as on the bar.
+- The hidden toolbar's corner button there is a small quarter circle in the very corner
+  (`CornerMark`; Greg, 2026-12-31, after MINI's own apps), not the armed tool's glyph. A tap
+  opens the same column. A Supernote keeps the tool's glyph.
 - Soil draws it, over the app that asked: `Seam.ACTION_QUICK_MENU`, behind the seam permission.
 - In the Garden the seedling was already the button for the Garden itself. From the app drawer it
   still goes there; on the Garden it opens the menu.

@@ -11,6 +11,7 @@ import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.TooltipCompat
 import com.symmetricalpalmtree.gpaper.core.PaperView
 import com.symmetricalpalmtree.gpaper.core.Tool
+import com.symmetricalpalmtree.soil.paper.core.QuickMenu
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import com.symmetricalpalmtree.soil.paper.R
 
@@ -25,6 +26,8 @@ import com.symmetricalpalmtree.soil.paper.R
  * and level with its top, shown on the same tap. There is no `…`: the corner button reveals the
  * whole toolbar. On the Nomad every screen's buttons fit one column, so the second is a rule, not
  * a sight.
+ *
+ * Off a Supernote the corner button is the small [CornerMark] in place of the tool's glyph.
  *
  * One copy for the four screens, here in `:sn-screen`, for the reason [EraserBar] and
  * [ChromeToggle] live here: a second copy would be the `RattaNotebookView` sibling-copy trap one
@@ -241,6 +244,10 @@ class CollapsedChrome(
     private var lastCut = -1
     private val buttonSize = root.resources.getDimensionPixelSize(R.dimen.toolbar_button_size)
 
+    /** The corner button is the small [CornerMark], not the armed tool's glyph: every device that
+     *  is not a Supernote (Greg, 2026-12-31). What a tap on it opens is the same. */
+    private val cornerMark = QuickMenu.offered
+
     private var knobIcon = 0
     /** The painted glyphs' tokens, last swapped in — null while the button wears a plain resource
      *  one, which is every screen but the sketch face and every tool but the primary pen. */
@@ -256,6 +263,19 @@ class CollapsedChrome(
         knob.contentDescription = ctx.getString(R.string.collapsed_tools)
         TooltipCompat.setTooltipText(knob, knob.contentDescription)
         knob.setOnClickListener { if (isShowing) dismiss() else open() }
+        if (cornerMark) {
+            val density = root.resources.displayMetrics.density
+            val size = (CornerMark.SIZE_DP * density).toInt()
+            knob.layoutParams = (knob.layoutParams as ViewGroup.MarginLayoutParams).apply {
+                width = size
+                height = size
+                setMargins(0, 0, 0, 0)
+                marginEnd = 0
+            }
+            knob.setPadding(0, 0, 0, 0)
+            knob.setImageDrawable(null)
+            knob.background = CornerMark(density)
+        }
         // Columns (2026-10-10): the layouts say so too, but this is where the order of the
         // buttons is decided, so it is where the direction is decided.
         miniBar.orientation = LinearLayout.VERTICAL
@@ -470,6 +490,7 @@ class CollapsedChrome(
     }
 
     private fun syncKnob(armed: Tool) {
+        if (cornerMark) return
         // Swapped only on a change: every sync lands here, and re-setting the same drawable would
         // invalidate the button for nothing (frame silence). Arc 44 / T3: under two pen kinds the
         // glyph is what says which one is armed — the tool is [Tool.PEN] for both.
