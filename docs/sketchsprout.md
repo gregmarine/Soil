@@ -245,7 +245,7 @@ stands as a column too (`AnchoredBar.show`'s column rule), on the sketchbook as 
 
 ## On the Penstar eNote Mini
 
-Walked by Greg on 2026-12-31 (tests 14 to 23), on the branch `penstar` of Soil and of g-paper.
+Walked by Greg on 2026-12-31 (tests 14 to 23), with g-paper 0.1.71.
 
 **What is on the glass is what is kept.** Greg: "the closest to what you see is what you get is
 best". The pencil, the gel pen and the marker are painted by g-paper's Penstar engine itself, as

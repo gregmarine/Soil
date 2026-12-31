@@ -1,6 +1,6 @@
 # Handoff: Sketch on the Penstar Mini
 
-> **Done, 2026-12-31.** Greg chose way C, for all three pens, and walked it (tests 14 to 23). What was
+> **Done, 2026-12-31.** Greg chose way C, for all three pens, and walked it (tests 14 to 23); it is merged. What was
 > built is in `docs/sketchsprout.md`, "On the Penstar eNote Mini". The rest of this file is a record; never
 > resume from it.
 

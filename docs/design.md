@@ -668,7 +668,7 @@ library moved into it; the plan and the day as it went in `release-plan.md`:
 | 4 | Device day on the Manta: the SN library pulled with SN closed, converted in 30 s (155 items from 140 notebooks, 233 060 strokes, the calendar, the pad, the Bible's place; 16 shape rows carried invisible, Greg), the debug set gone, the release set in, restored whole, walked, the shell on, Drive connected and the first backup taken by Greg. SN stays installed | `release-plan.md` |
 
 The Penstar eNote Mini, on the branch `penstar` of Soil and of g-paper (2026-12-29 to 2026-12-31),
-**not merged**:
+merged with g-paper at 0.1.71:
 
 | Step | What | Document |
 |---|---|---|
