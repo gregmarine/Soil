@@ -290,7 +290,7 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
             extraContains = { x, y -> floatingContains(x, y) },
             // The surface accepts no ink until the page is truly on it: a stroke committed now
             // would be dropped by the load's `loadStrokes` with nowhere to have been recorded.
-            blockAll = { !opened },
+            blockAll = { !opened || pageBlocked },
         )
         gestures = PageGestures(
             host = paper.asView(),
@@ -479,6 +479,9 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
 
     override fun keepCollapsedUnder(x: Int, y: Int): Boolean =
         ::lassoPopup.isInitialized && lassoPopup.isShowing && lassoPopup.contains(x, y)
+
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        (::lassoPopup.isInitialized && lassoPopup.isShowing)
 
     override fun extraFloatingRects(): List<android.graphics.Rect> =
         super.extraFloatingRects() + (if (::lassoPopup.isInitialized) lassoPopup.rects() else emptyList())

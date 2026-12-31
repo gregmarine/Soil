@@ -341,8 +341,7 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
             extraRects = { floatingRects() },
             extraContains = { x, y -> floatingContains(x, y) },
             // The surface accepts no ink until the page is truly on it.
-            // Nor while a hold has spent the contact that is still down.
-            blockAll = { !opened || penSpent },
+            blockAll = { !opened || pageBlocked },
         )
         gestures = PageGestures(
             host = paper.asView(),
@@ -780,6 +779,9 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
 
     override fun keepCollapsedUnder(x: Int, y: Int): Boolean =
         ::lassoPopup.isInitialized && lassoPopup.isShowing && lassoPopup.contains(x, y)
+
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        (::lassoPopup.isInitialized && lassoPopup.isShowing)
 
     override fun extraFloatingRects(): List<android.graphics.Rect> =
         super.extraFloatingRects() + (if (::lassoPopup.isInitialized) lassoPopup.rects() else emptyList())

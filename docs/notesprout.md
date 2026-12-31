@@ -108,5 +108,10 @@ stands as a column too (`AnchoredBar.show`'s column rule), on the notebook and t
 On the Penstar eNote Mini (`FingerTouch.absent`) no finger can tap a link or a sticky note, so the
 pen's own dot does it (Greg, 2026-12-31): a stroke that went nowhere (`PenDot`, under 2 mm), on a
 link or a sticky, whichever of the pen and the lasso is armed. The dot leaves the page and was
-never the document's, so there is nothing to undo. Anywhere else a dot is ink, and so is one whose
-contact took a menu down.
+never the document's, so there is nothing to undo. Anywhere else a dot is ink.
+
+A menu open over the page (the hidden toolbar's column, the eraser's, the pen's, Insert, the tags,
+the lasso's) is closed by a pen contact outside it, and that contact does nothing else until it
+lifts: no ink, no erasing, no paste (Greg, 2026-12-31). The page is blocked while the menu is up
+(`PaperScreenActivity.pageBlocked`), so the pen's service is already off when it lands. The same
+on every paper screen; a Supernote's menus go as they always did.

@@ -318,6 +318,9 @@ class SketchActivity : PaperScreenActivity(), SketchsproutApp.FrontPaper {
 
     /** The shade panel and the guides panel are this screen's own floating chrome: the pen refuses
      *  under them and a finger landing on them is not a page gesture. */
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        paletteBar?.isShowing == true || guides?.isShowing == true
+
     override fun extraFloatingRects(): List<Rect> = (paletteBar?.rects() ?: emptyList()) + (guides?.rects() ?: emptyList())
 
     override fun extraFloatingContains(x: Int, y: Int): Boolean = paletteBar?.contains(x, y) == true || guides?.contains(x, y) == true
@@ -479,7 +482,7 @@ class SketchActivity : PaperScreenActivity(), SketchsproutApp.FrontPaper {
             // The surface accepts no ink until the page is truly on it: a mark composited now would
             // be thrown away by the load that follows, with nowhere to have been recorded.
             // …and none while a page op is swapping the page under it (F3): see [turning].
-            blockAll = { !opened || turning > 0 },
+            blockAll = { !opened || pageBlocked || turning > 0 },
         )
         gestures = PageGestures(
             host = paper.asView(),

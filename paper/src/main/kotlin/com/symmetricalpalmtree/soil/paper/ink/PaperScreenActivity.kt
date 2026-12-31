@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.symmetricalpalmtree.gpaper.core.PaperView
 import com.symmetricalpalmtree.gpaper.core.Tool
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
 import com.symmetricalpalmtree.soil.paper.core.DeviceButton
 import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
@@ -121,9 +122,32 @@ abstract class PaperScreenActivity : AppCompatActivity() {
      *  [initChrome], from `TouchlessTools.install`. */
     protected var touchlessEntries = TouchlessTools.Entries()
 
-    /** The contact took a floating bar down: it is spent on that and opens nothing ([PenDot]). */
-    protected var contactClosedBar = false
+    /**
+     * The contact on the glass has done what it came for (closed a menu, or opened a day by being
+     * held), and nothing more it does until it lifts reaches the page.
+     */
+    protected var penSpent = false
         private set
+
+    /** Whether a menu the pen taps away is open. A selection's bar is not one: the pen drags
+     *  the selection under it. A screen adds its own to these two. */
+    protected open fun menuShowing(): Boolean =
+        (::eraserBar.isInitialized && eraserBar.isShowing) || (::collapsed.isInitialized && collapsed.isShowing)
+
+    /**
+     * Where the pen is the only pointer, the page takes no ink under an open menu, and none from
+     * the contact that closes it (Greg, 2026-12-31). Part of every screen's `blockAll`: the pen's
+     * service draws by itself, so it has to be off before that contact lands.
+     */
+    protected val pageBlocked: Boolean get() = penSpent || (FingerTouch.absent && menuShowing())
+
+    /** Take the contact in progress away from the page: [cancel] ends it there. */
+    protected fun spendContact(cancel: MotionEvent) {
+        penSpent = true
+        if (::gestures.isInitialized) gestures.onTouchEvent(cancel)
+        super.dispatchTouchEvent(cancel)
+        pushExclusions()
+    }
 
     private var problemShowing = false
 
@@ -534,17 +558,30 @@ abstract class PaperScreenActivity : AppCompatActivity() {
     /** EPD chrome-release: a finger landing on chrome must release the overlay so the tap's visual
      *  result shows. Done here because the buttons consume the touch. Palm-gated. */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (penSpent) {
+            val lifted = ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL
+            // A down means the lift was lost: this is a new contact.
+            val fresh = ev.actionMasked == MotionEvent.ACTION_DOWN
+            if (lifted || fresh) { penSpent = false; pushExclusions() }
+            if (!fresh) return true
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && opened && FingerTouch.absent && menuShowing() && !chrome.overChrome(ev)) {
+            // Spent before the menu goes, or its going would free the page under this contact.
+            penSpent = true
+            dismissEraserBarOnContact(ev, 0)
+            dismissFloatingOnContact(ev, 0)
+            dismissCollapsedOnContact(ev, 0)
+            return true
+        }
         // Observer only — consumes nothing.
         if (opened && ::gestures.isInitialized) gestures.onTouchEvent(ev)
         val action = ev.actionMasked
         // Every pointer going down, not just the first: with a hand resting on the glass the pen
         // arrives as ACTION_POINTER_DOWN (the notebook's O2 finding).
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
-            val bars = if (opened) floatingRects().size else 0
             dismissEraserBarOnContact(ev, ev.actionIndex)
             dismissFloatingOnContact(ev, ev.actionIndex)
             dismissCollapsedOnContact(ev, ev.actionIndex)
-            contactClosedBar = opened && floatingRects().size < bars
         }
         if (::chrome.isInitialized && action == MotionEvent.ACTION_DOWN) {
             val tool = ev.getToolType(0)

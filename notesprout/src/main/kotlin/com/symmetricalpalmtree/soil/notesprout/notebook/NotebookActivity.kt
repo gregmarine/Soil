@@ -398,7 +398,7 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
             bottomStrip = binding.bottomBar,
             extraRects = { floatingRects() },
             extraContains = { x, y -> floatingContains(x, y) },
-            blockAll = { !opened || recentsShowing || contentsShowing || backlinksShowing },
+            blockAll = { !opened || pageBlocked || recentsShowing || contentsShowing || backlinksShowing },
         )
         gestures = PageGestures(
             host = paper.asView(),
@@ -1399,6 +1399,10 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
             (::insertBar.isInitialized && insertBar.isShowing && insertBar.contains(x, y)) ||
             (::tagsPopup.isInitialized && tagsPopup.isShowing && tagsPopup.contains(x, y)) ||
             (::lassoPopup.isInitialized && lassoPopup.isShowing && lassoPopup.contains(x, y))
+
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        (::paletteBar.isInitialized && paletteBar.isShowing) || (::insertBar.isInitialized && insertBar.isShowing) ||
+        (::tagsPopup.isInitialized && tagsPopup.isShowing) || (::lassoPopup.isInitialized && lassoPopup.isShowing)
 
     override fun extraFloatingRects(): List<android.graphics.Rect> =
         super.extraFloatingRects() +

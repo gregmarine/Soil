@@ -163,7 +163,7 @@ class StickyEditorActivity : InkScreenActivity<InkAction>(), NotesproutApp.Front
         chrome = PaperChrome(
             paper = paper, topBar = binding.topBar, bottomStrip = null,
             extraRects = { floatingRects() }, extraContains = { x, y -> floatingContains(x, y) },
-            blockAll = { !opened },
+            blockAll = { !opened || pageBlocked },
             paperRects = { offPage() },
         )
         gestures = PageGestures(host = paper.asView(), isPenActive = { paper.isPenActive }, standDown = { selectionActive }, overChrome = { chrome.overChrome(it) }, listener = gestureListener)
@@ -243,6 +243,9 @@ class StickyEditorActivity : InkScreenActivity<InkAction>(), NotesproutApp.Front
         if (paletteBar.contains(x, y) || collapsedContains(x, y)) return
         hidePaletteBar()
     }
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        (::paletteBar.isInitialized && paletteBar.isShowing)
+
     override fun extraFloatingRects(): List<Rect> = super.extraFloatingRects() + (if (::paletteBar.isInitialized) paletteBar.rects() else emptyList())
     override fun extraFloatingContains(x: Int, y: Int): Boolean = super.extraFloatingContains(x, y) || (::paletteBar.isInitialized && paletteBar.contains(x, y))
     override fun collapsedPenIcon(): (() -> CollapsedChrome.PenIcon) = { val ink = penGlyph.ink; CollapsedChrome.PenIcon(ink) { ShadeIcon.pen(this, ink) } }
