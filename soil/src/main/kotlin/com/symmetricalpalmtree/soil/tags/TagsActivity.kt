@@ -13,6 +13,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
+import android.view.KeyEvent
 import com.symmetricalpalmtree.soil.R
 import com.symmetricalpalmtree.soil.data.index.IndexStore
 import com.symmetricalpalmtree.soil.data.index.LibraryStore
@@ -20,6 +21,7 @@ import com.symmetricalpalmtree.soil.data.index.SoilIndex
 import com.symmetricalpalmtree.soil.data.index.TagRecord
 import com.symmetricalpalmtree.soil.data.index.TagStore
 import com.symmetricalpalmtree.soil.databinding.ActivityTagsBinding
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
@@ -69,6 +71,10 @@ class TagsActivity : AppCompatActivity() {
     private var pendingAddFocus = false
     private var busy = false
     private var bandHeightPx = -1
+
+    /** The page buttons of a device without finger touch press the pager. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        (::binding.isInitialized && DeviceButtons.pager(event, binding.btnPrevPage, binding.btnNextPage)) || super.dispatchKeyEvent(event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

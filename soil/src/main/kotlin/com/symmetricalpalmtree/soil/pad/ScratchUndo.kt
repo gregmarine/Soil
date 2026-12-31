@@ -48,4 +48,8 @@ sealed interface ScratchAction {
         val ink: PageInk?,
         val afterInk: PageInk? = null,
     ) : ScratchAction
+
+    /** Several pages that arrived together, a copied full day: one undo step. [steps] in the order
+     *  they were made; undone last first. */
+    class Pages(val steps: List<Page>) : ScratchAction
 }

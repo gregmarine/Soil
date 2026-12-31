@@ -5,9 +5,12 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import com.symmetricalpalmtree.soil.paper.R
 
-/** The e-ink AlertDialog look: no elevation, 2dp inkBlack bordered window. Apply after `create()`. */
+/** The e-ink AlertDialog look: no elevation, 2dp inkBlack bordered window, no system bars. Apply after `create()`. */
 object Dialogs {
     fun style(dialog: AlertDialog): AlertDialog {
+        // The page buttons have no pages here, and left alone they bring up the volume panel.
+        dialog.setOnKeyListener { _, _, event -> DeviceButtons.handle(event) {} }
+        dialog.window?.let { Immersive.hideBars(it) }
         dialog.setOnShowListener {
             dialog.window?.setElevation(0f)
             dialog.window?.setBackgroundDrawableResource(R.drawable.shape_dialog_bordered)

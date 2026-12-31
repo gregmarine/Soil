@@ -1,5 +1,6 @@
 package com.symmetricalpalmtree.soil.biblesprout
 
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.bibleref.*
 
 import android.app.Activity
@@ -20,6 +21,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.ListSwipe
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import java.util.Date
@@ -136,6 +138,7 @@ class RecentsPanel(
 
         btnFirst.setOnClickListener { goToListPage(0) }
         btnPrev.setOnClickListener { goToListPage(listPage - 1) }
+        dialog.setOnKeyListener { _, _, event -> DeviceButtons.pager(event, btnPrev, btnNext) }
         btnNext.setOnClickListener { goToListPage(listPage + 1) }
         btnLast.setOnClickListener { goToListPage(ContentsModel.pageCount(rows.size, itemsPerPage) - 1) }
 
@@ -155,6 +158,7 @@ class RecentsPanel(
             }
         })
 
+        dialog.window?.let { Immersive.hideBars(it) }
         dialog.show()
     }
 

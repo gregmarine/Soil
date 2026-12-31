@@ -38,7 +38,10 @@ import com.symmetricalpalmtree.soil.sketchsprout.clip.SketchPageClip
 import com.symmetricalpalmtree.soil.sketchsprout.ingest.InkIngest
 import com.symmetricalpalmtree.soil.paper.chrome.CollapsedChrome
 import com.symmetricalpalmtree.soil.paper.chrome.PageGestures
+import com.symmetricalpalmtree.soil.paper.chrome.PenIdle
 import com.symmetricalpalmtree.soil.paper.chrome.TitleBand
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
 import com.symmetricalpalmtree.soil.paper.chrome.PageMath
 import com.symmetricalpalmtree.soil.paper.chrome.BacklinksModel
 import com.symmetricalpalmtree.soil.paper.chrome.BacklinksPanel
@@ -130,7 +133,8 @@ import java.io.File
  *   entry is its own redo. The history is bounded by bytes ([SketchEdit.UNDO_BUDGET_BYTES]). A
  *   page insert or delete is an entry too ([SketchEdit.PagesChanged]), replayed by one reconcile
  *   of the file. **Undo and redo are gestures only** (Greg, 2026-10-07): the two- and three-finger
- *   double-taps every Soil paper screen has.
+ *   double-taps every Soil paper screen has. A device without finger touch has buttons for them
+ *   instead ([TouchlessTools]).
  * - **The screen turns, inserts and deletes its own pages.** Arrows and the one-finger swipe turn;
  *   a swipe past the last page makes one, a two-finger swipe makes one either side; Delete page
  *   is on the long-press sheet behind a confirm. A turn flushes the page it leaves by copy alone
@@ -318,6 +322,9 @@ class SketchActivity : PaperScreenActivity(), SketchsproutApp.FrontPaper {
 
     /** The shade panel and the guides panel are this screen's own floating chrome: the pen refuses
      *  under them and a finger landing on them is not a page gesture. */
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        paletteBar?.isShowing == true || guides?.isShowing == true
+
     override fun extraFloatingRects(): List<Rect> = (paletteBar?.rects() ?: emptyList()) + (guides?.rects() ?: emptyList())
 
     override fun extraFloatingContains(x: Int, y: Int): Boolean = paletteBar?.contains(x, y) == true || guides?.contains(x, y) == true
@@ -479,7 +486,7 @@ class SketchActivity : PaperScreenActivity(), SketchsproutApp.FrontPaper {
             // The surface accepts no ink until the page is truly on it: a mark composited now would
             // be thrown away by the load that follows, with nowhere to have been recorded.
             // …and none while a page op is swapping the page under it (F3): see [turning].
-            blockAll = { !opened || turning > 0 },
+            blockAll = { !opened || pageBlocked || turning > 0 },
         )
         gestures = PageGestures(
             host = paper.asView(),
@@ -491,6 +498,14 @@ class SketchActivity : PaperScreenActivity(), SketchsproutApp.FrontPaper {
         binding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             binding.root.post { TitleBand.keepClearOfPager(binding.bottomBarRow, binding.title, binding.pagerGroup); pushExclusions() }
         }
+        touchlessEntries = TouchlessTools.install(
+            binding.toolGroup,
+            from = this,
+            menu = Intent(Seam.ACTION_QUICK_MENU).setPackage(BuildConfig.SOIL_PACKAGE),
+            onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
+            onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
+            onPageMenu = { showPageSheet() },
+        )
         initChrome(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { exit() }
@@ -1040,6 +1055,11 @@ class SketchActivity : PaperScreenActivity(), SketchsproutApp.FrontPaper {
             .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_copy, getString(R.string.copy_page_action)) { runPageOp { doCopyPage() } }
         if (SketchClipboard.hasPage) sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_clipboard, getString(R.string.paste_page_action)) { showPasteSheet() }
         if (SketchClipboard.hasInk) sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_pen, getString(R.string.paste_ink_action)) { runPageOp { doPasteInk() } }
+        // Two fingers insert a page; without them the sheet does.
+        if (FingerTouch.absent) {
+            sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_file_plus, getString(com.symmetricalpalmtree.soil.paper.R.string.insert_page_before)) { gestureListener.onInsertBefore() }
+                .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_file_plus, getString(com.symmetricalpalmtree.soil.paper.R.string.insert_page_after)) { gestureListener.onInsertAfter() }
+        }
         sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_template, getString(R.string.page_template_action)) { openTemplatePicker() }
             .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_trash, getString(R.string.page_sheet_delete)) { confirmDeletePage() }
         if (into.isNotEmpty()) {
@@ -1537,6 +1557,9 @@ class SketchActivity : PaperScreenActivity(), SketchsproutApp.FrontPaper {
     }
 
     // ── Gestures ─────────────────────────────────────────────────────────────
+
+    /** The device's page buttons turn as the swipes do: next past the last page makes one. */
+    override fun onPageButton(forward: Boolean) = if (forward) gestureListener.onFlipNext() else gestureListener.onFlipPrevious()
 
     private val gestureListener = object : PageGestures.Listener {
         override fun onFlipNext() = runPageOp {

@@ -419,6 +419,7 @@
     <string name="scratch_paste_page_failed_title">Nothing to paste</string>
     <string name="scratch_paste_page_failed_body">The clipboard holds no page to paste here. Copy a page in a notebook or in the calendar, then paste.</string>
     <string name="scratch_pasted_page_toast">Pasted as page %1$d</string>
+    <string name="scratch_pasted_pages_toast">Pasted as pages %1$d and %2$d</string>
     <string name="scratch_clipboard_cleared_toast">Clipboard cleared</string>
     <string name="scratch_received_failed_title">Scratch Pad</string>
     <string name="scratch_received_failed_body">The ink sent to the pad could not be placed. Nothing was changed.</string>

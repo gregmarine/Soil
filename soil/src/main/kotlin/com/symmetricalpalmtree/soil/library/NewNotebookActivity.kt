@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import android.view.KeyEvent
 import com.symmetricalpalmtree.soil.R
 import com.symmetricalpalmtree.soil.data.index.IndexSchema
 import com.symmetricalpalmtree.soil.data.index.IndexStore
@@ -16,6 +17,7 @@ import com.symmetricalpalmtree.soil.data.item.ItemFiles
 import com.symmetricalpalmtree.soil.data.item.ItemNames
 import com.symmetricalpalmtree.soil.data.item.ItemSessions
 import com.symmetricalpalmtree.soil.databinding.ActivityNewNotebookBinding
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.paper.templates.TemplatePick
@@ -50,6 +52,10 @@ class NewNotebookActivity : AppCompatActivity() {
 
     /** The kind being made: a notebook unless the intent says a sketchbook. */
     private val kind: String get() = intent.getStringExtra(EXTRA_KIND).takeIf { it == IndexSchema.KIND_SKETCHBOOK } ?: IndexSchema.KIND_NOTEBOOK
+
+    /** The page buttons of a device without finger touch press the pager. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        (::binding.isInitialized && DeviceButtons.pager(event, binding.browser.btnPrev, binding.browser.btnNext)) || super.dispatchKeyEvent(event)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

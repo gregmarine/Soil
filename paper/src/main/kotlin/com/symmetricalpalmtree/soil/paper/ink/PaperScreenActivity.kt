@@ -12,6 +12,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.symmetricalpalmtree.gpaper.core.PaperView
 import com.symmetricalpalmtree.gpaper.core.Tool
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
+import com.symmetricalpalmtree.soil.paper.core.DeviceButton
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import com.symmetricalpalmtree.soil.paper.chrome.ChromeBand
@@ -21,6 +24,7 @@ import com.symmetricalpalmtree.soil.paper.chrome.CollapsedTools
 import com.symmetricalpalmtree.soil.paper.chrome.EraserBar
 import com.symmetricalpalmtree.soil.paper.chrome.PageGestures
 import com.symmetricalpalmtree.soil.paper.chrome.PaperChrome
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
 import com.symmetricalpalmtree.soil.paper.chrome.PaperToolbar
 import com.symmetricalpalmtree.soil.paper.chrome.PenIdle
 import com.symmetricalpalmtree.soil.paper.chrome.SharedChrome
@@ -87,11 +91,63 @@ abstract class PaperScreenActivity : AppCompatActivity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode in BAR_KEY_FIRST..BAR_KEY_LAST) onBarKey(event)
+        if (DeviceButtons.handle(event) { if (opened && !closing) onDeviceButton(it) }) return true
         return super.dispatchKeyEvent(event)
     }
 
     /** A side-bar key, as the window received it. Observed only; nothing is consumed. */
     protected open fun onBarKey(event: KeyEvent) {}
+
+    /**
+     * MINI's buttons on a paper screen (`FingerTouch`): the pages, the toolbars, the Contents.
+     * Each waits for the pen, as every act that puts a frame on the glass does.
+     */
+    private fun onDeviceButton(button: DeviceButton) = whenPenIdle {
+        if (!opened || closing || isFinishing || isDestroyed) return@whenPenIdle
+        when (button) {
+            DeviceButton.PREVIOUS -> onPageButton(forward = false)
+            DeviceButton.NEXT -> onPageButton(forward = true)
+            DeviceButton.TOOLBARS -> toggleChrome()
+            DeviceButton.CONTENTS -> onContentsButton()
+        }
+    }
+
+    /** The page buttons: what this screen's sideways swipe does. Nothing on a screen of one page. */
+    protected open fun onPageButton(forward: Boolean) {}
+
+    /** The Contents button. Only a notebook has a Contents so far. */
+    protected open fun onContentsButton() {}
+
+    /** The collapsed toolbar's share of the buttons only some devices take: set by the screen before
+     *  [initChrome], from `TouchlessTools.install`. */
+    protected var touchlessEntries = TouchlessTools.Entries()
+
+    /**
+     * The contact on the glass has done what it came for (closed a menu, or opened a day by being
+     * held), and nothing more it does until it lifts reaches the page.
+     */
+    protected var penSpent = false
+        private set
+
+    /** Whether a menu the pen taps away is open. A selection's bar is not one: the pen drags
+     *  the selection under it. A screen adds its own to these two. */
+    protected open fun menuShowing(): Boolean =
+        (::eraserBar.isInitialized && eraserBar.isShowing) || (::collapsed.isInitialized && collapsed.isShowing)
+
+    /**
+     * Where the pen is the only pointer, the page takes no ink under an open menu, and none from
+     * the contact that closes it (Greg, 2026-12-31). Part of every screen's `blockAll`: the pen's
+     * service draws by itself, so it has to be off before that contact lands.
+     */
+    protected val pageBlocked: Boolean get() = penSpent || (FingerTouch.absent && menuShowing())
+
+    /** Take the contact in progress away from the page: [cancel] ends it there. */
+    protected fun spendContact(cancel: MotionEvent) {
+        penSpent = true
+        if (::gestures.isInitialized) gestures.onTouchEvent(cancel)
+        super.dispatchTouchEvent(cancel)
+        pushExclusions()
+    }
 
     private var problemShowing = false
 
@@ -432,8 +488,8 @@ abstract class PaperScreenActivity : AppCompatActivity() {
             bandBottom = { chromeBand()?.last },
             canOpen = { opened && !closing },
             // Back at the top of the column (Greg, 2026-10-10), wherever a screen listed it.
-            leading = listOfNotNull(backEntry()),
-            overflow = collapsedOverflow().filter { it.mirrors !== backButtonView },
+            leading = listOfNotNull(backEntry()) + touchlessEntries.leading,
+            overflow = touchlessEntries.after + collapsedOverflow().filter { it.mirrors !== backButtonView },
             // The eraser's own sub-bar is the one other thing that could be up: it belongs to the
             // bar's eraser button, which is not on the glass while the rows are.
             onOpen = { hideFloatingBars() },
@@ -502,6 +558,21 @@ abstract class PaperScreenActivity : AppCompatActivity() {
     /** EPD chrome-release: a finger landing on chrome must release the overlay so the tap's visual
      *  result shows. Done here because the buttons consume the touch. Palm-gated. */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (penSpent) {
+            val lifted = ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL
+            // A down means the lift was lost: this is a new contact.
+            val fresh = ev.actionMasked == MotionEvent.ACTION_DOWN
+            if (lifted || fresh) { penSpent = false; pushExclusions() }
+            if (!fresh) return true
+        }
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && opened && FingerTouch.absent && menuShowing() && !chrome.overChrome(ev)) {
+            // Spent before the menu goes, or its going would free the page under this contact.
+            penSpent = true
+            dismissEraserBarOnContact(ev, 0)
+            dismissFloatingOnContact(ev, 0)
+            dismissCollapsedOnContact(ev, 0)
+            return true
+        }
         // Observer only — consumes nothing.
         if (opened && ::gestures.isInitialized) gestures.onTouchEvent(ev)
         val action = ev.actionMasked

@@ -62,10 +62,15 @@ class LinkFollowFlow(
 
     private var busy = false
 
+    /** Whether a link lies at ([x], [y]). */
+    fun linkAt(x: Float, y: Float): Boolean = topLinkAt(x, y) != null
+
+    private fun topLinkAt(x: Float, y: Float): PageLink? = liveLinks().lastOrNull { it.bounds.contains(x, y) }
+
     /** A finger tap at ([x], [y]) in paper coordinates. Answers whether it hit a live link. */
     fun followAt(x: Float, y: Float): Boolean {
         if (!alive() || busy) return false
-        val link = liveLinks().lastOrNull { it.bounds.contains(x, y) } ?: return false
+        val link = topLinkAt(x, y) ?: return false
         busy = true
         follow(link)
         return true

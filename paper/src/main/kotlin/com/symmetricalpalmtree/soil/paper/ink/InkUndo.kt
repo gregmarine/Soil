@@ -53,4 +53,13 @@ sealed interface InkAction {
             require(strokes.size == orders.size) { "${strokes.size} strokes for ${orders.size} orders" }
         }
     }
+
+    /**
+     * A full day pasted onto a calendar day: [here] is the half that was showing, [other] the half
+     * behind it. One undo step over two pages; an [InkDocument] holds one page, so it replays
+     * [here] and the calendar's own document sees to [other].
+     */
+    class PastedDay(val here: Pasted, val other: Pasted) : InkAction {
+        override val pageId: String get() = here.pageId
+    }
 }

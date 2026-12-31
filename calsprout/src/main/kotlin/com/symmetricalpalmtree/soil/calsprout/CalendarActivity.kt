@@ -26,6 +26,8 @@ import com.symmetricalpalmtree.soil.paper.chrome.LassoPopup
 import com.symmetricalpalmtree.soil.paper.chrome.PageGestures
 import com.symmetricalpalmtree.soil.paper.chrome.PaperChrome
 import com.symmetricalpalmtree.soil.paper.chrome.PaperToolbar
+import com.symmetricalpalmtree.soil.paper.chrome.PenIdle
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
 import com.symmetricalpalmtree.soil.paper.core.ActionSheetDialog
 import com.symmetricalpalmtree.soil.paper.core.CalendarDates
 import com.symmetricalpalmtree.soil.paper.core.CalendarTarget
@@ -91,7 +93,7 @@ import kotlin.coroutines.resume
  * does ([InkClip.envelopeOf]); while the lasso is armed and ink is on the clipboard, **a stylus
  * tap on bare paper pastes it centred on the tap** (the notebook's tap-to-place), selected; the
  * [LassoPopup] under a re-tap holds Paste at the source coordinates and Clear. A finger long-press
- * raises the page sheet: Copy page writes the page — a Day both halves — as a notebook page clip
+ * raises the page sheet: Copy page writes the page showing, and Copy full day a Day's two halves, as a notebook page clip
  * papered with the grid ([InkClip.pageEnvelopeOf]), which the notebook's page sheet pastes before
  * or after; Paste page lands a copied page's ink on the showing page at its own coordinates;
  * Export… opens Soil's export screen on the period showing ([RenderKey], [RenderService]).
@@ -339,7 +341,7 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
             extraRects = { floatingRects() },
             extraContains = { x, y -> floatingContains(x, y) },
             // The surface accepts no ink until the page is truly on it.
-            blockAll = { !opened },
+            blockAll = { !opened || pageBlocked },
         )
         gestures = PageGestures(
             host = paper.asView(),
@@ -352,6 +354,14 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
         // Both bars hide and show together on a finger double-tap in the band or on a Day page,
         // opening as they were left. The grid is full page either way — hiding the bars only
         // uncovers what is already drawn there.
+        touchlessEntries = TouchlessTools.install(
+            binding.btnBack.parent as LinearLayout,
+            from = this,
+            menu = Intent(Seam.ACTION_QUICK_MENU).setPackage(BuildConfig.SOIL_PACKAGE),
+            onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
+            onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
+            onPageMenu = { showPageSheet() },
+        )
         initChrome(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { exit() }
@@ -440,6 +450,8 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
 
     // ── Page gestures → operations ───────────────────────────────────────────
 
+    override fun onPageButton(forward: Boolean) = if (forward) gestureListener.onFlipNext() else gestureListener.onFlipPrevious()
+
     private val gestureListener = object : PageGestures.Listener {
         override fun onFlipNext() = runPageOp { step(forward = true) }
         override fun onFlipPrevious() = runPageOp { step(forward = false) }
@@ -498,18 +510,28 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
      * 1:1. Inside `runPageOp` so it is serialised against a page swap.
      */
     private suspend fun doubleTap(x: Float, y: Float) {
-        val t = document?.target ?: return
-        val decision = CalendarDoubleTap.decide(
-            kind = t.kind, x = x, y = y, date = t.localDate,
-            month = if (t.kind == CalendarTarget.KIND_MONTH) monthGeometry() else null,
-            week = if (t.kind == CalendarTarget.KIND_WEEK) weekGeometry() else null,
-        )
-        when (decision) {
+        when (val decision = tapDecision(x, y)) {
             is CalendarDoubleTap.Decision.OpenDay -> nav.dayAt(decision.date)?.let { showMove(it) }
             CalendarDoubleTap.Decision.Toggle -> toggleChrome()
             CalendarDoubleTap.Decision.Nothing -> Unit
         }
     }
+
+    private fun tapDecision(x: Float, y: Float): CalendarDoubleTap.Decision {
+        val t = document?.target ?: return CalendarDoubleTap.Decision.Nothing
+        return CalendarDoubleTap.decide(
+            kind = t.kind, x = x, y = y, date = t.localDate,
+            month = if (t.kind == CalendarTarget.KIND_MONTH) monthGeometry() else null,
+            week = if (t.kind == CalendarTarget.KIND_WEEK) weekGeometry() else null,
+        )
+    }
+
+    /** Where no finger can double-tap, the pen held still on a day opens it (Greg, 2026-12-31). A
+     *  short dot stays ink: a day's cell is for writing in. */
+    override fun holdOpensAt(x: Float, y: Float): (() -> Unit)? =
+        if (tapDecision(x, y) is CalendarDoubleTap.Decision.OpenDay) {
+            { runPageOp { doubleTap(x, y) } }
+        } else null
 
     /**
      * The Events door. The day it opens on is the **first day of the period showing** — the 1st of
@@ -686,6 +708,9 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
         val sheet = ActionSheetDialog(this)
             .title(getString(R.string.calendar_page_sheet_title))
             .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_copy, getString(R.string.calendar_copy_page)) { runPageOp { copyPage() } }
+        if (document?.target?.kind == CalendarTarget.KIND_DAY) {
+            sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_calendar_day, getString(R.string.calendar_copy_day)) { runPageOp { copyPage(fullDay = true) } }
+        }
         // Absent, never disabled, while the clipboard holds no page.
         if (clipKind == ClipEnvelope.KIND_PAGE) {
             sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_clipboard, getString(R.string.calendar_paste_page)) { runPageOp { pastePage() } }
@@ -755,6 +780,9 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
     override fun keepCollapsedUnder(x: Int, y: Int): Boolean =
         ::lassoPopup.isInitialized && lassoPopup.isShowing && lassoPopup.contains(x, y)
 
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        (::lassoPopup.isInitialized && lassoPopup.isShowing)
+
     override fun extraFloatingRects(): List<android.graphics.Rect> =
         super.extraFloatingRects() + (if (::lassoPopup.isInitialized) lassoPopup.rects() else emptyList())
 
@@ -797,25 +825,23 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
     }
 
     /**
-     * Copy page: the showing page — a Day, both halves, AM then PM — as a notebook page clip
-     * papered with its grid. The showing page is flushed first; the other half is read as stored.
+     * Copy page: the page on the glass and nothing else. [fullDay] is Copy full day, a Day's two
+     * halves, AM then PM (Greg, 2026-12-31). Either way a notebook page clip papered with its
+     * grid, and a paste goes by how many pages it holds. The showing page is flushed first.
      * The grid is rendered alone (no ring, no marks): paper, not a snapshot of today.
      */
-    private suspend fun copyPage() {
+    private suspend fun copyPage(fullDay: Boolean = false) {
         val doc = document ?: return
         val t = doc.target
         val ink = doc.captureInk()
         val w = doc.pageWidth
         val h = doc.pageHeight
-        val halves = if (t.kind == CalendarTarget.KIND_DAY) {
-            val other = CalendarTarget.of(CalendarTarget.KIND_DAY, t.localDate, if (t.half == CalendarTarget.HALF_AM) CalendarTarget.HALF_PM else CalendarTarget.HALF_AM)
-            val store = (application as CalsproutApp).calendar()
-            val stored = withContext(Dispatchers.IO) { store.readPage(other) }
-            listOf(t to ink, other to stored.strokes).sortedBy { it.first.half }
-        } else {
-            listOf(t to ink)
+        val day = fullDay && t.kind == CalendarTarget.KIND_DAY
+        val halves = if (!day) listOf(t to ink) else {
+            val behind = CalendarTarget.of(CalendarTarget.KIND_DAY, t.localDate, if (t.half == CalendarTarget.HALF_AM) CalendarTarget.HALF_PM else CalendarTarget.HALF_AM)
+            listOf(t to ink, behind to doc.inkBehind()).sortedBy { it.first.half }
         }
-        // The grids are page-sized bitmaps encoded to WEBP, and the envelope is every stroke
+        // A grid is a page-sized bitmap encoded to WEBP, and the envelope is every stroke
         // encoded: none of it on Main.
         val now = System.currentTimeMillis()
         val (pages, envelope, bytes) = withContext(Dispatchers.Default) {
@@ -898,7 +924,7 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
     /**
      * The page sheet's Paste page: a copied page's ink onto the showing page **at its own
      * coordinates** — the calendar has no page to insert, so the page's layout is what carries
-     * over (a notebook page's, a pad page's, another calendar page's; of a Day's two, the first).
+     * over (a notebook page's, a pad page's, another calendar page's; of several, [PagePaste] says which).
      */
     private suspend fun pastePage() {
         val env = readClip()
@@ -907,10 +933,23 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
             Dialogs.problem(this, R.string.calendar_paste_page_failed_title, R.string.calendar_paste_page_failed_body)
             return
         }
-        val firstPage = env.rows.firstOrNull { it.type == "page" }?.id
-        val onFirst = env.rows.filter { it.parentId == firstPage }.mapTo(HashSet()) { it.id }
-        val strokes = InkClip.strokesOf(env).filter { firstPage == null || it.id in onFirst }
-        land(strokes, null, null)
+        val day = PagePaste.day(env)
+        if (day != null && document?.target?.kind == CalendarTarget.KIND_DAY) landDay(day) else land(PagePaste.strokes(env), null, null)
+    }
+
+    /** A copied full day onto the day showing. The toast says so: half of it is not on the glass. */
+    private suspend fun landDay(day: PagePaste.Day) {
+        val doc = document ?: return
+        val action = doc.pasteDay(day.am, day.pm)
+        if (action == null) {
+            Dialogs.problem(this, R.string.calendar_paste_failed_title, R.string.calendar_paste_empty_body)
+            return
+        }
+        record(action)
+        showPage(firstLoad = false)
+        landSelected(action.here.strokes)
+        Slog.d(TAG) { "pasted a day: ${action.here.strokes.size} strokes here, ${action.other.strokes.size} on the other half" }
+        Toast.makeText(this, R.string.calendar_pasted_day_toast, Toast.LENGTH_SHORT).show()
     }
 
     private suspend fun land(strokes: List<Stroke>, tapX: Float?, tapY: Float?) {

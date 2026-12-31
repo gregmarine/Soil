@@ -1,0 +1,23 @@
+package com.symmetricalpalmtree.soil.paper.ink
+
+import com.symmetricalpalmtree.gpaper.core.model.StrokePoint
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class PenDotTest {
+
+    private fun points(vararg at: Pair<Float, Float>) = at.map { StrokePoint(it.first, it.second) }
+
+    @Test fun `a trembling dot is a dot at its middle`() {
+        val dot = PenDot.of(points(100f to 200f, 110f to 204f))!!
+        assertEquals(105f, dot.x, 0.01f)
+        assertEquals(202f, dot.y, 0.01f)
+    }
+
+    @Test fun `writing is not a dot`() {
+        assertNull(PenDot.of(points(100f to 200f, 125f to 200f)))
+        assertNull(PenDot.of(points(100f to 200f, 100f to 230f)))
+        assertNull(PenDot.of(emptyList()))
+    }
+}

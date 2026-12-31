@@ -1,10 +1,11 @@
 package com.symmetricalpalmtree.soil
 
 import android.app.Application
-import com.symmetricalpalmtree.gpaper.ratta.RattaEngine
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.bootstrap.Library
 import com.symmetricalpalmtree.soil.data.index.SoilIndex
 import com.symmetricalpalmtree.soil.pad.PadPrefs
+import com.symmetricalpalmtree.soil.paper.ink.PaperEngines
 import com.symmetricalpalmtree.soil.shell.AppList
 import com.symmetricalpalmtree.soil.shell.HiddenApps
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +17,8 @@ class SoilApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        RattaEngine.register()
+        Immersive.everywhere(this)
+        PaperEngines.register()
         Library.follow(this, appScope)
         // The index is opened here, off the main thread, and never waited for: on a first launch
         // it spends seconds deriving keys, and Soil is the home screen — it must be usable

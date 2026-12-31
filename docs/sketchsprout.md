@@ -243,3 +243,24 @@ column beside it, shown on the same tap, and there is no `…`. On the Nomad eve
 column. A sub-bar hung off a column button hangs beside the column, level with the button, and
 stands as a column too (`AnchoredBar.show`'s column rule), on the sketchbook as on every paper screen.
 
+## On the Penstar eNote Mini
+
+Walked by Greg on 2026-12-31 (tests 14 to 23), with g-paper 0.1.71.
+
+**What is on the glass is what is kept.** Greg: "the closest to what you see is what you get is
+best". The pencil, the gel pen and the marker are painted by g-paper's Penstar engine itself, as
+black dots, into the panel's ink layer, and the page beneath shows the very same dots; the
+file, the cover and the export keep the true greys. It is the Supernote's way, reached through
+another driver. The device's own pen, which Note writes with, was tried for the pencil and flashed
+at the pause; drawing in the app's window lagged too far to use.
+
+- The seedling, Undo, Redo and the page menu are on the bar and in the hidden toolbar's column
+  (`TouchlessTools`), and the page menu has Insert page before and after. The page buttons turn
+  pages, and next on the last page makes one. The Smudge tool stands for the finger rub.
+- The eraser and the smudge go through the window, since the ink layer can only darken: a slight
+  lag, more on the eraser. For the same reason a pale shade over a dark one shows at the lift.
+- Left as they are until Greg sketches in earnest: the marker's start shifts a little in its first
+  1.5 mm, and there is a slight change at the lift, mostly with the marker.
+- A fine pencil keeps the start of a small letter: g-paper's landing trim now scales with the
+  lead. That is shared code, so it changes the Supernote's pencil too; Greg tried it on the
+  Nomad in g-paper's demo (test 24, 2026-12-31): letters whole, clean starts, the pencil as before.

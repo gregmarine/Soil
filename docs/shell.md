@@ -105,6 +105,41 @@ What a third-party app does with the pen under the filter is its own affair.
 - The other installed apps are **not** listed. They are in the app drawer.
 - A tap outside the panel closes it. The panel has no title and no close button.
 
+## The quick menu, on every other device
+
+A Supernote has side bars to swipe; no other device does. There the same grid is a popup
+(`QuickMenuActivity`; Greg, 2026-12-31), opened by the **seedling** beside Back on every toolbar
+and on the collapsed toolbar. `QuickMenu.offered` decides: every device whose manufacturer is not
+Supernote. A Supernote shows no seedling there and keeps its side menu.
+
+- `MenuGrid` fills both menus, so they always hold the same things.
+  The popup's two columns are sized by their widest names (`MenuColumns`), so the paper beside
+  the names is the same on both sides; the side menu keeps its halves.
+- On the collapsed toolbar it stands right under Back, as on the bar.
+- The hidden toolbar's corner button there is a small quarter circle in the very corner
+  (`CornerMark`; Greg, 2026-12-31, after MINI's own apps), not the armed tool's glyph. A tap
+  opens the same column. A Supernote keeps the tool's glyph.
+- Soil draws it, over the app that asked: `Seam.ACTION_QUICK_MENU`, behind the seam permission.
+- In the Garden the seedling was already the button for the Garden itself. From the app drawer it
+  still goes there; on the Garden it opens the menu.
+- A tap outside, or Back, closes it. Back from Settings goes to the Garden, as from the side menu.
+- The sketchbook has it like every paper screen (2026-12-31).
+- Nothing opens it from outside Sproutscape: no floating button and no edge gesture (Greg).
+
+## No status bar, and one hidden state
+
+Every screen, panel, sheet and dialog of every Sprout app hides the system bars (Greg,
+2026-12-31), on every device; a swipe from the edge peeks them. The window in front decides, so
+each asks for itself (`Immersive`): the activities through `everywhere` in the app's `onCreate`,
+the dialogs through `Dialogs.style`, a full-window `Dialog` by `hideBars` before its `show()`.
+A new full-window `Dialog` must do the same. The window's layout is left alone, so a screen that
+gives way to the keyboard still does.
+
+The toolbars hide in every app, on Soil's one flag (`SharedChrome`). The paper screens have
+`ChromeToggle` and `CollapsedChrome`; the document and the Bible, which have no paper, have
+`TextChrome`: the corner mark, and the bars' own buttons in as many columns as the room asks for.
+A touch beside the open columns only closes them.
+
 ## What stays the firmware's
 
 - The refresh on a swipe up of the right bar, and its flash.
@@ -122,7 +157,8 @@ be that push, and Soil puts its home screen back.
 The home screen does not touch the bars or the firmware's menu. With the service off, Soil is an
 ordinary app beside the firmware's menu, and everything but the side menu works.
 
-While the service is off, the library view says "The side menu is off."
+While the service is off, the library view says "The side menu is off." On a device with the
+quick menu it says nothing.
 
 ## Risks
 

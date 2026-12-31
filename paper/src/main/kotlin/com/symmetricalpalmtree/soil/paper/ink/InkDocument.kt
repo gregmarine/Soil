@@ -160,6 +160,7 @@ class InkDocument(
             is InkAction.Erased -> for (e in a.entries) put(e.stroke, e.order)
             is InkAction.Moved -> translate(a.ids, -a.dx, -a.dy)
             is InkAction.Pasted -> for (s in a.strokes) removeStroke(s.id)
+            is InkAction.PastedDay -> revert(a.here)
         }
     }
 
@@ -171,6 +172,7 @@ class InkDocument(
             is InkAction.Erased -> for (e in a.entries) removeStroke(e.stroke.id)
             is InkAction.Moved -> translate(a.ids, a.dx, a.dy)
             is InkAction.Pasted -> addStrokesAt(a.strokes, a.orders)
+            is InkAction.PastedDay -> reapply(a.here)
         }
     }
 

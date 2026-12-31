@@ -6,7 +6,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
-import com.symmetricalpalmtree.gpaper.ratta.RattaEngine
+import com.symmetricalpalmtree.soil.paper.core.Immersive
+import com.symmetricalpalmtree.soil.paper.ink.PaperEngines
 import com.symmetricalpalmtree.soil.seam.ISeamClient
 import com.symmetricalpalmtree.soil.seam.ISeamStore
 import com.symmetricalpalmtree.soil.seamkit.SeamConnection
@@ -81,7 +82,8 @@ class CalsproutApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        RattaEngine.register()
+        Immersive.everywhere(this)
+        PaperEngines.register()
         soil = SeamConnection(this, BuildConfig.SOIL_PACKAGE)
         // Whatever Soil lent is dead with it: the next ask opens again.
         soil.onLost = { appScope.launch(Dispatchers.IO) { storeMutex.withLock { lease = null; store = null; eventStore = null } } }

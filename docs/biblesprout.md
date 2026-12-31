@@ -95,6 +95,14 @@ app with no items; the passage words relayed through Soil rather than bound by t
 scanner's capital initial and the period a two-letter alias needs; the removal remembered by
 the words and the wire; the Settings row that rebuilds the index.
 
+## Hidden toolbars (2026-12-31)
+
+The top bar and the pager hide together, on the state every app shares (`TextChrome`,
+`docs/shell.md`): MINI's Full screen button, or a double-tap on a blank part of the page. The
+page is laid out again for the new height. The place kept is the verse of the last page turned
+to, so hiding and showing comes back to the same page; a passage keeps its share of the length.
+The page buttons turn the page with the pager hidden.
+
 ## Traps
 
 From SN, each guarded: `noCompress "bible"`, or the asset cannot be opened by SQLite nor stamped;

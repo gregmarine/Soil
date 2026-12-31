@@ -11,6 +11,14 @@
     <!-- The collapsed chrome (arc 36): the corner tool button's hint, the overflow button's, and
          the mini toolbar's Pen / Lasso hints — the four screens say the same four words. -->
     <string name="collapsed_tools">Tools</string>
+    <string name="cd_toolbars">Hide or show the toolbars</string>
+    <!-- The toolbar buttons and page rows of a device without finger touch (TouchlessTools). -->
+    <string name="cd_quick_menu">Sproutscape menu</string>
+    <string name="cd_undo">Undo</string>
+    <string name="cd_redo">Redo</string>
+    <string name="cd_page_menu">Page menu</string>
+    <string name="insert_page_before">Insert page before</string>
+    <string name="insert_page_after">Insert page after</string>
     <!-- The palette's size row: one cell per size on the armed tool's ladder. -->
     <string name="cd_size">Size %1$s</string>
     <string name="tool_pen">Pen</string>

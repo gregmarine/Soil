@@ -52,10 +52,11 @@ the source coordinates and Clear clipboard. **Pages are the long-press sheet's**
 writes a notebook page clip (`InkClip.pageEnvelopeOf`: the page row at the page's size, the
 stroke rows, and for the calendar a `template` row carrying its grid as a picture, so a notebook
 dedupes it by bytes); Paste page is offered while the clipboard holds a page. A notebook pastes
-such a clip before or after the page showing, **every page row in order** (a calendar Day is
-two, AM then PM), each on its own paper, one undo step (`PageClip.plan` over N pages); the pad
-lands a page as a new page after the current one at the copied page's size; the calendar lays
-a copied page's ink on the showing page at its own coordinates. The pad's top-bar Copy page
+such a clip before or after the page showing, **every page row in order** (the calendar's
+Copy full day is two, AM then PM), each on its own paper, one undo step (`PageClip.plan` over N pages); the pad
+lands each as a new page after the current one at the copied page's size; the calendar lays
+a copied page's ink on the showing page at its own coordinates, and a full day's on both halves
+of the day showing. The pad's top-bar Copy page
 stays, and writes the same page clip. Read as ink (a document's paste, a sketch's), a page
 clip's strokes come page by page in the pages' order, each page's in its own writing order.
 

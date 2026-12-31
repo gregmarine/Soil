@@ -41,6 +41,9 @@ import com.symmetricalpalmtree.soil.notesprout.objects.LinkPayload
 import com.symmetricalpalmtree.soil.notesprout.objects.PageLink
 import com.symmetricalpalmtree.soil.notesprout.objects.TrailEntry
 import com.symmetricalpalmtree.soil.notesprout.objects.PageLabels
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
+import com.symmetricalpalmtree.soil.paper.ink.PenDot
 import com.symmetricalpalmtree.soil.paper.templates.Bitmaps
 import com.symmetricalpalmtree.soil.paper.templates.PaperSource
 import com.symmetricalpalmtree.soil.paper.templates.TemplateFit
@@ -395,7 +398,7 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
             bottomStrip = binding.bottomBar,
             extraRects = { floatingRects() },
             extraContains = { x, y -> floatingContains(x, y) },
-            blockAll = { !opened || recentsShowing || contentsShowing || backlinksShowing },
+            blockAll = { !opened || pageBlocked || recentsShowing || contentsShowing || backlinksShowing },
         )
         gestures = PageGestures(
             host = paper.asView(),
@@ -407,9 +410,19 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
         binding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             binding.root.post { TitleBand.keepClearOfPager(binding.bottomBarRow, binding.title, binding.pagerGroup); pushExclusions() }
         }
+        touchlessEntries = TouchlessTools.install(
+            binding.btnBack.parent as LinearLayout,
+            from = this,
+            menu = android.content.Intent(Seam.ACTION_QUICK_MENU).setPackage(com.symmetricalpalmtree.soil.notesprout.BuildConfig.SOIL_PACKAGE),
+            onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
+            onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
+            onPageMenu = { showPageSheet() },
+        )
         initChrome(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { exit() }
+            /** The Back **button** of a device without finger touch walks a followed link home, a
+             *  step a press, and leaves once there is none; the bar's arrow always leaves. */
+            override fun handleOnBackPressed() { if (FingerTouch.absent && opened) followFlow.walkBack { exit() } else exit() }
         })
         pushExclusions()
 
@@ -591,6 +604,9 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
         ).show()
     }
 
+    override fun onPageButton(forward: Boolean) = if (forward) gestureListener.onFlipNext() else gestureListener.onFlipPrevious()
+    override fun onContentsButton() = showContents()
+
     // ── Page gestures → operations ──────
 
     private val gestureListener = object : PageGestures.Listener {
@@ -612,6 +628,12 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
         override fun onSwipeUp() { if (opened && !closing) followFlow.walkBack { } }
         override fun onFingerDoubleTap(x: Float, y: Float) = toggleChrome()
     }
+
+    /** The pen's dot on a sticky or a link is the finger's tap. */
+    override fun opensAt(dot: PenDot): (() -> Unit)? =
+        if (document?.stickyAt(dot.x, dot.y) != null || followFlow.linkAt(dot.x, dot.y)) {
+            { if (!openStickyAt(dot.x, dot.y)) followFlow.followAt(dot.x, dot.y) }
+        } else null
 
     // ── The paper's callbacks: ink to the base, objects here ──────
 
@@ -641,6 +663,9 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
         override fun onPaperTapped(x: Float, y: Float) {
             if (!opened || closing) return
             if (tapDismissedPopup) return
+            // No finger to follow with: the pen's tap opens a sticky or a link, whichever is armed
+            // ([opensAt] is the pen's own half).
+            if (FingerTouch.absent && (openStickyAt(x, y) || followFlow.followAt(x, y))) return
             if (!SoilClipboard.hasObjects && !BibleClipboard.has) return
             doObjectPaste(tapX = x, tapY = y)
         }
@@ -1375,6 +1400,10 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
             (::tagsPopup.isInitialized && tagsPopup.isShowing && tagsPopup.contains(x, y)) ||
             (::lassoPopup.isInitialized && lassoPopup.isShowing && lassoPopup.contains(x, y))
 
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        (::paletteBar.isInitialized && paletteBar.isShowing) || (::insertBar.isInitialized && insertBar.isShowing) ||
+        (::tagsPopup.isInitialized && tagsPopup.isShowing) || (::lassoPopup.isInitialized && lassoPopup.isShowing)
+
     override fun extraFloatingRects(): List<android.graphics.Rect> =
         super.extraFloatingRects() +
             (if (::paletteBar.isInitialized) paletteBar.rects() else emptyList()) +
@@ -1470,6 +1499,11 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
             // its content is simply one row shorter.
             if (SoilClipboard.hasPage) {
                 sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_clipboard, getString(R.string.paste_page_action)) { showPasteSheet() }
+            }
+            // Two fingers insert a page; without them the sheet does.
+            if (FingerTouch.absent) {
+                sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_file_plus, getString(com.symmetricalpalmtree.soil.paper.R.string.insert_page_before)) { gestureListener.onInsertBefore() }
+                    .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_file_plus, getString(com.symmetricalpalmtree.soil.paper.R.string.insert_page_after)) { gestureListener.onInsertAfter() }
             }
             sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_template, getString(R.string.page_template_action)) { openTemplatePicker() }
                 .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_erase_page, getString(R.string.page_sheet_erase)) { confirmErasePage() }

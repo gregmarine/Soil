@@ -1,5 +1,8 @@
 package com.symmetricalpalmtree.soil.pad
 
+import com.symmetricalpalmtree.soil.paper.chrome.PenIdle
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
 import com.symmetricalpalmtree.soil.seamkit.clip.InkClip
 import com.symmetricalpalmtree.soil.seamkit.clip.ClipEnvelope
 import com.symmetricalpalmtree.soil.seam.SeamClip
@@ -287,7 +290,7 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
             extraContains = { x, y -> floatingContains(x, y) },
             // The surface accepts no ink until the page is truly on it: a stroke committed now
             // would be dropped by the load's `loadStrokes` with nowhere to have been recorded.
-            blockAll = { !opened },
+            blockAll = { !opened || pageBlocked },
         )
         gestures = PageGestures(
             host = paper.asView(),
@@ -299,6 +302,21 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
         // Chrome moved/appeared/disappeared: re-push the exclusion rects once the pass settles.
         binding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> binding.root.post { pushExclusions() } }
         // Both bars hide and show together on a finger double-tap, opening as they were left.
+        touchlessEntries = TouchlessTools.install(
+            binding.btnBack.parent as LinearLayout,
+            from = this,
+            menu = android.content.Intent(Seam.ACTION_QUICK_MENU).setPackage(packageName),
+            onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
+            onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
+            onPageMenu = { showPageSheet() },
+        )
+        if (FingerTouch.absent) {
+            // The longer row of tools reaches the centre: the title goes to the bottom bar's
+            // start, where a notebook's name is.
+            binding.topBarRow.removeView(binding.title)
+            (binding.title.layoutParams as FrameLayout.LayoutParams).gravity = android.view.Gravity.START or android.view.Gravity.CENTER_VERTICAL
+            binding.bottomBarRow.addView(binding.title)
+        }
         initChrome(savedInstanceState)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() { exit() }
@@ -411,6 +429,11 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
         if (clipKind == ClipEnvelope.KIND_PAGE) {
             sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_clipboard, getString(R.string.scratch_paste_page)) { runPageOp { pastePage() } }
         }
+        // Two fingers insert a page; without them the sheet does.
+        if (FingerTouch.absent) {
+            sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_file_plus, getString(com.symmetricalpalmtree.soil.paper.R.string.insert_page_before)) { gestureListener.onInsertBefore() }
+                .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_file_plus, getString(com.symmetricalpalmtree.soil.paper.R.string.insert_page_after)) { gestureListener.onInsertAfter() }
+        }
         sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_trash, getString(R.string.scratch_delete_page)) { confirmDeletePage() }
         sheet.show()
     }
@@ -456,6 +479,9 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
 
     override fun keepCollapsedUnder(x: Int, y: Int): Boolean =
         ::lassoPopup.isInitialized && lassoPopup.isShowing && lassoPopup.contains(x, y)
+
+    override fun menuShowing(): Boolean = super.menuShowing() ||
+        (::lassoPopup.isInitialized && lassoPopup.isShowing)
 
     override fun extraFloatingRects(): List<android.graphics.Rect> =
         super.extraFloatingRects() + (if (::lassoPopup.isInitialized) lassoPopup.rects() else emptyList())
@@ -567,7 +593,7 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
     /**
      * The page sheet's Paste page: a copied page as a **new page after this one**, at the copied
      * page's size (the pad's own when it names none), its ink at its own coordinates under fresh
-     * ids — of a Day's two pages, the first. One undo step: the page with its cargo.
+     * ids. A copied full day is two pages, AM then PM, and lands on AM. One undo step.
      */
     private suspend fun pastePage() {
         val doc = document ?: return
@@ -577,15 +603,23 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
             Dialogs.problem(this, R.string.scratch_paste_page_failed_title, R.string.scratch_paste_page_failed_body)
             return
         }
-        val firstPage = env.rows.firstOrNull { it.type == "page" }?.id
-        val onFirst = env.rows.filter { it.parentId == firstPage }.mapTo(HashSet()) { it.id }
-        val strokes = InkClip.strokesOf(env).filter { firstPage == null || it.id in onFirst }
-        val (w, h) = InkClip.pageSizeOf(env)?.takeIf { it.first > 0f && it.second > 0f } ?: (doc.pageWidth to doc.pageHeight)
-        val placed = InkPlacement.atSource(strokes, w, h) { ScratchStore.newId() }
-        undo.record(onDocument { doc.receive(InkWire.Bundle(w, h, placed), newPage = true) })
+        val bundles = InkClip.pagesOf(env).map { page ->
+            val sized = page.width > 0f && page.height > 0f
+            val w = if (sized) page.width else doc.pageWidth
+            val h = if (sized) page.height else doc.pageHeight
+            InkWire.Bundle(w, h, InkPlacement.atSource(page.strokes, w, h) { ScratchStore.newId() })
+        }
+        if (bundles.isEmpty()) {
+            Dialogs.problem(this, R.string.scratch_paste_page_failed_title, R.string.scratch_paste_page_failed_body)
+            return
+        }
+        undo.record(onDocument { doc.receivePages(bundles) })
         showPage()
-        Slog.d(TAG) { "pasted a page: ${placed.size} strokes at ${w.toInt()} × ${h.toInt()}" }
-        Toast.makeText(this, getString(R.string.scratch_pasted_page_toast, doc.pageIndex + 1), Toast.LENGTH_SHORT).show()
+        Slog.d(TAG) { "pasted ${bundles.size} page(s): ${bundles.sumOf { it.strokes.size }} strokes" }
+        val first = doc.pageIndex + 1
+        val said = if (bundles.size == 1) getString(R.string.scratch_pasted_page_toast, first)
+        else getString(R.string.scratch_pasted_pages_toast, first, first + bundles.size - 1)
+        Toast.makeText(this, said, Toast.LENGTH_SHORT).show()
     }
 
     /** Throw the clipboard away, and the mark with it. Never throws. */
@@ -599,6 +633,8 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
     }
 
     // ── Page gestures → operations ───────────────────────────────────────────
+
+    override fun onPageButton(forward: Boolean) = if (forward) gestureListener.onFlipNext() else gestureListener.onFlipPrevious()
 
     private val gestureListener = object : PageGestures.Listener {
         override fun onFlipNext() = runPageOp {

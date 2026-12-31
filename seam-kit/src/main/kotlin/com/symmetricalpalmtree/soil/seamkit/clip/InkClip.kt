@@ -66,8 +66,8 @@ object InkClip {
     /**
      * [pages] as a notebook's own Copy page would have put them on the clipboard — a
      * [ClipEnvelope.KIND_PAGE] payload — so the notebook's page sheet pastes them before or after
-     * the page showing, every page in order (the calendar's Copy page of a Day: AM then PM — Greg,
-     * 2026-10-05). A page's paper travels as a `template` row carrying the picture under the
+     * the page showing, every page in order (the calendar's Copy full day: AM then PM — Greg,
+     * 2026-12-31). A page's paper travels as a `template` row carrying the picture under the
      * [TemplateToken.ofImage] token, so a notebook that already holds the same bytes reuses its
      * row rather than minting another; two pages on the same bytes share one row; a page with no
      * paper pastes blank. The page row is at the page's size, the stroke rows its ink. No notebook
@@ -106,6 +106,18 @@ object InkClip {
             version = ClipEnvelope.VERSION, kind = ClipEnvelope.KIND_PAGE, sourceNotebookId = "", copiedAt = now,
             rows = templates.values.toList() + pageRows + strokeRows,
         )
+    }
+
+    /** One page of a page payload, as a paste takes it: its size (0 when its row names none), and
+     *  its ink in writing order. */
+    class CopiedPage(val width: Float, val height: Float, val strokes: List<Stroke>)
+
+    /** The pages of a page payload, in order: one, or two for a full day (AM, PM). */
+    fun pagesOf(env: ClipEnvelope): List<CopiedPage> {
+        val pageOf = env.rows.associate { it.id to it.parentId }
+        val ink = strokesOf(env).groupBy { pageOf[it.id] }
+        return env.rows.filter { it.type == TYPE_PAGE }.sortedBy { it.order }
+            .map { CopiedPage(it.width ?: 0f, it.height ?: 0f, ink[it.id].orEmpty()) }
     }
 
     /** The size the payload's first page row names, or null when it names none. */

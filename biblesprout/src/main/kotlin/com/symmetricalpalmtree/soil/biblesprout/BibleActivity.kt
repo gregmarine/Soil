@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.doOnLayout
 import androidx.lifecycle.lifecycleScope
+import android.view.KeyEvent
 import com.symmetricalpalmtree.soil.bibleref.*
 import com.symmetricalpalmtree.soil.biblesprout.databinding.ActivityBibleBinding
 import com.symmetricalpalmtree.soil.biblesprout.reader.ChapterPaginator
@@ -24,6 +25,12 @@ import com.symmetricalpalmtree.soil.biblesprout.reader.PageMark
 import com.symmetricalpalmtree.soil.biblesprout.reader.ReaderView
 import com.symmetricalpalmtree.soil.paper.chrome.BacklinksModel
 import com.symmetricalpalmtree.soil.paper.chrome.BacklinksPanel
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.core.DeviceButton
+import com.symmetricalpalmtree.soil.paper.chrome.TextChrome
+import android.view.ViewConfiguration
+import kotlin.math.hypot
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.ListSwipe
 import com.symmetricalpalmtree.soil.paper.core.Slog
@@ -150,6 +157,36 @@ class BibleActivity : AppCompatActivity() {
     /** The "Loading…" line, shown only if the work outlasts [LOADING_DELAY_MS]. */
     private val showLoading = Runnable { binding.loading.visibility = View.VISIBLE }
 
+    /** The bars hidden and shown, on the state every app shares. */
+    private lateinit var chrome: TextChrome
+
+    /** The verse a re-laid page must hold. Kept from the last page the person turned to, so the
+     *  bars going and coming back land on the page they left. */
+    private var placeVerse = 1
+
+    /** The same for a passage, as a share of its length: its pages carry no verses. */
+    private var placeShare = 0f
+
+    /** When and where the last tap on nothing was: a second one there flips the bars. */
+    private var blankTapAt = 0L
+    private var blankTapX = 0f
+    private var blankTapY = 0f
+
+    /** The touch in progress began on the corner button or its columns. */
+    private var onChrome = false
+
+    /** The buttons of a device without finger touch. They turn the page whether or not the pager
+     *  is on the glass. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        (::chrome.isInitialized && DeviceButtons.handle(event) {
+            when (it) {
+                DeviceButton.PREVIOUS -> turnTo(pageIndex - 1)
+                DeviceButton.NEXT -> turnTo(pageIndex + 1)
+                DeviceButton.TOOLBARS -> chrome.toggle()
+                DeviceButton.CONTENTS -> Unit
+            }
+        }) || super.dispatchKeyEvent(event)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         landing = landingFromIntent()
@@ -183,6 +220,7 @@ class BibleActivity : AppCompatActivity() {
         binding.title.setText(R.string.bible_title)
         binding.btnBack.setOnClickListener { finish() }
         binding.btnBack.setOnLongClickListener { hint(R.string.cd_bible_back) }
+        val seedling = TouchlessTools.menu(binding.startGroup, this, Intent(Seam.ACTION_QUICK_MENU).setPackage(BuildConfig.SOIL_PACKAGE))
         // Two doors to the same panel: the button, and the title that names where you are.
         binding.btnContents.setOnClickListener { openContents() }
         binding.btnContents.setOnLongClickListener { hint(R.string.cd_bible_contents) }
@@ -217,6 +255,26 @@ class BibleActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = finish()
         })
+
+        val prefs = BiblesproutPrefs(this)
+        val app = application as BiblesproutApp
+        chrome = TextChrome(
+            this, binding.readerBand,
+            listOf(binding.topBarRow, binding.topLine, binding.pagerLine, binding.pager),
+            entries = {
+                listOfNotNull(binding.btnBack, seedling, binding.btnContents).map { TextChrome.Entry(it) } +
+                    TextChrome.Entry(binding.btnFullChapter, icon = R.drawable.ic_book) +
+                    listOf(binding.btnSearch, binding.btnRecents, binding.btnCopy, binding.btnNotes).map { TextChrome.Entry(it) }
+            },
+            local = prefs.chromeHidden,
+            readShared = app::sharedChromeHidden,
+            writeShared = app::putSharedChromeHidden,
+            onChanged = { prefs.chromeHidden = it },
+        )
+        // The bars gone or back: the page is another size, and its words are laid out again.
+        readerView.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (oldBottom > oldTop && bottom - top != oldBottom - oldTop) readerView.post { relay() }
+        }
 
         // Pagination needs the band's real size, so nothing starts before its first layout.
         binding.readerBand.doOnLayout { openFirst() }
@@ -254,8 +312,16 @@ class BibleActivity : AppCompatActivity() {
 
     /** The swipe detector is an observer fed from here: it consumes nothing, so dispatch always
      *  continues to the views and every button keeps its tap. */
+    override fun onResume() {
+        super.onResume()
+        chrome.follow()
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        swipe?.onTouchEvent(ev)
+        if (chrome.spend(ev)) return true
+        // A touch on the corner button or its columns is not one on the page under them.
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onChrome = chrome.over(ev)
+        if (!onChrome) swipe?.onTouchEvent(ev)
         return super.dispatchTouchEvent(ev)
     }
 
@@ -316,7 +382,7 @@ class BibleActivity : AppCompatActivity() {
     }
 
     /** Loads [ref] and shows the page [pageFor] picks out of it (first, last, or a verse's). */
-    private fun openChapter(ref: ChapterRef, pageFor: (ChapterPages) -> Int) {
+    private fun openChapter(ref: ChapterRef, keep: Int? = null, pageFor: (ChapterPages) -> Int) {
         if (loading) return
         val width = readerView.readingWidth()
         val height = readerView.readingHeight()
@@ -342,6 +408,7 @@ class BibleActivity : AppCompatActivity() {
                     }
                     binding.title.text = getString(R.string.bible_chapter_title, pages.bookName, pages.chapter)
                     show(pageFor(pages).coerceIn(0, pages.size - 1))
+                    if (keep != null) placeVerse = keep
                     prefetchNeighbours(ref, width, height)
                 }
                 .onFailure { e ->
@@ -349,6 +416,7 @@ class BibleActivity : AppCompatActivity() {
                     Log.w(TAG, "could not open ${ref.usfm} ${ref.chapter}", e)
                     Dialogs.problem(this@BibleActivity, R.string.bible_unavailable_title, R.string.bible_unavailable_body)
                 }
+            relayIfWanted()
         }
     }
 
@@ -358,7 +426,7 @@ class BibleActivity : AppCompatActivity() {
      * from the Recents. The same `loading` latch a chapter takes. A wire the source has nothing
      * for is the problem dialog; **the wire itself is never logged**.
      */
-    private fun openPassage(wire: String, stamp: Boolean) {
+    private fun openPassage(wire: String, stamp: Boolean, share: Float = 0f) {
         if (loading) return
         val width = readerView.readingWidth()
         val height = readerView.readingHeight()
@@ -378,15 +446,38 @@ class BibleActivity : AppCompatActivity() {
                     Slog.d(TAG) { "passage: ${pages.size} page(s) in ${SystemClock.elapsedRealtime() - began} ms" }
                     binding.title.text = pages.label
                     applyMode()
-                    show(0)
+                    show((share * pages.size + 0.01f).toInt().coerceIn(0, pages.size - 1))
+                    placeShare = share
                     if (stamp) recordRecentReference(pages.wire)
                 }
                 .onFailure { e ->
                     Log.w(TAG, "could not open a passage", e)
                     Dialogs.problem(this@BibleActivity, R.string.bible_unavailable_title, R.string.bible_passage_unavailable_body)
                 }
+            relayIfWanted()
         }
     }
+
+    /** The reading band changed size under the page on screen: the same place, laid out for the
+     *  new one. While something is being opened it waits: that was laid out for the old size. */
+    private fun relay() {
+        if (isFinishing || isDestroyed) return
+        if (loading) { relayWanted = true; return }
+        // The keyboard under the search panel is not the page changing.
+        if (searchPanel != null) return
+        passage?.let { openPassage(it.wire, stamp = false, share = placeShare); return }
+        val verse = placeVerse
+        chapter?.let { openChapter(it.ref, keep = verse) { pages -> ChapterPaginator.pageContaining(pages.anchors, verse) } }
+    }
+
+    /** Whatever was being opened has: lay it out again if the band changed size meanwhile. */
+    private fun relayIfWanted() {
+        if (!relayWanted) return
+        relayWanted = false
+        relay()
+    }
+
+    private var relayWanted = false
 
     /** Builds the chapters on either side into the loader's cache, after the current chapter is
      *  on screen, so a flow across a chapter edge is one `invalidate()`. */
@@ -424,12 +515,14 @@ class BibleActivity : AppCompatActivity() {
     private fun show(index: Int) {
         passage?.let { pages ->
             pageIndex = index
+            placeShare = index.toFloat() / pages.size
             readerView.show(pages.rendered[index])
             binding.pageIndicator.text = getString(R.string.bible_page_indicator, index + 1, pages.size)
             return
         }
         val pages = chapter ?: return
         pageIndex = index
+        placeVerse = pages.anchors.getOrElse(index) { 1 }
         readerView.show(pages.rendered[index])
         binding.pageIndicator.text = getString(R.string.bible_page_indicator, index + 1, pages.size)
         remember(pages, index)
@@ -728,14 +821,28 @@ class BibleActivity : AppCompatActivity() {
     /** A finger tap on the page. Only a chapter page has anything to hit: the `\r` lines'
      *  references and the footnote callers. A tap on nothing is a no-op. */
     private fun onPageTap(x: Float, y: Float) {
-        if (loading || passage != null) return
-        when (val mark = readerView.markAt(x, y) ?: return) {
+        if (loading) return
+        val mark = if (passage != null) null else readerView.markAt(x, y)
+        if (mark == null) { blankTap(x, y); return }
+        when (mark) {
             is PageMark.Reference -> {
                 Slog.d(TAG) { "cross-reference tap" }
                 openPassageOver(XrefWire.of(mark.targetStartKey, mark.targetEndKey))
             }
             is PageMark.Caller -> showFootnote(mark)
         }
+    }
+
+    /** A tap on nothing, twice in one place: the bars go or come back, as a double-tap does on
+     *  every paper screen. */
+    private fun blankTap(x: Float, y: Float) {
+        val now = SystemClock.uptimeMillis()
+        val slop = ViewConfiguration.get(this).scaledDoubleTapSlop
+        val second = now - blankTapAt <= DOUBLE_TAP_MS && hypot(x - blankTapX, y - blankTapY) <= slop
+        blankTapAt = if (second) 0L else now
+        blankTapX = x
+        blankTapY = y
+        if (second) chrome.toggle()
     }
 
     /** The referenced passage, one screen further: a second instance in passage mode, so Back
@@ -850,6 +957,9 @@ class BibleActivity : AppCompatActivity() {
 
         /** A load faster than this says nothing; only a slow one gets a word on screen. */
         private const val LOADING_DELAY_MS = 300L
+
+        /** Lift to lift, so longer than the system's own, which is lift to touch. */
+        private const val DOUBLE_TAP_MS = 500L
 
         // Our own launches' extras: this screen launching itself, in-process only, so they are
         // not part of any contract and nothing outside this file writes them.

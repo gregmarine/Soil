@@ -19,6 +19,7 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.lifecycle.lifecycleScope
 import com.symmetricalpalmtree.soil.R
 import com.symmetricalpalmtree.soil.ext.CloudEntry
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.GridMath
 import com.symmetricalpalmtree.soil.paper.core.Immersive
@@ -122,6 +123,7 @@ class CloudBrowserDialog(
         btnAction.setOnClickListener { onSaveHere() }
         btnFirst.setOnClickListener { goToListPage(0) }
         btnPrev.setOnClickListener { goToListPage(listPage - 1) }
+        dialog.setOnKeyListener { _, _, event -> DeviceButtons.pager(event, btnPrev, btnNext) }
         btnNext.setOnClickListener { goToListPage(listPage + 1) }
         btnLast.setOnClickListener { goToListPage(CloudBrowserRules.pageCount(rowCount(), itemsPerPage) - 1) }
 

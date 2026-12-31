@@ -486,4 +486,64 @@ class CalendarDocumentTest {
     private class SwitchableMarks(var live: MarkSource) : MarkSource {
         override fun marksFor(from: LocalDate, to: LocalDate) = live.marksFor(from, to)
     }
+
+    private val am = CalendarTarget(CalendarTarget.KIND_DAY, "2026-09-15", CalendarTarget.HALF_AM)
+    private val pm = CalendarTarget(CalendarTarget.KIND_DAY, "2026-09-15", CalendarTarget.HALF_PM)
+
+    /** A day with both page rows, as it is once anything was written on each half. */
+    private fun dayStore() = FakeCalendarStore().also {
+        it.period("d", CalendarTarget.KIND_DAY, "2026-09-15")
+        it.page("pageAm", "d", CalendarTarget.HALF_AM, 1404f, 1872f)
+        it.page("pagePm", "d", CalendarTarget.HALF_PM, 1404f, 1872f)
+    }
+
+    private fun writes(fake: FakeCalendarStore, start: String) = fake.statements.filter { it.sql.startsWith(start) }
+
+    @Test
+    fun aFullDayPastesEachHalfOnItsOwn_theShowingPageUnmoved() = runBlocking {
+        for (showing in listOf(am, pm)) {
+            val fake = dayStore()
+            val d = doc(fake)
+            d.show(showing)
+            fake.execs.clear()
+            val a = d.pasteDay(listOf(stroke("m")), listOf(stroke("e1"), stroke("e2")))!!
+            assertEquals(showing, d.target)
+            assertEquals(if (showing == am) 1 else 2, a.here.strokes.size)
+            assertEquals(if (showing == am) 2 else 1, a.other.strokes.size)
+            assertEquals(a.here.strokes.map { it.id }, d.strokes.map { it.id })
+            assertEquals(3, writes(fake, "INSERT OR REPLACE INTO stroke").size)
+            // The half behind is not where the person is.
+            assertTrue(writes(fake, "INSERT OR REPLACE INTO state").isEmpty())
+        }
+    }
+
+    @Test
+    fun aPastedDayUndoesAndRedoesAsOneStep() = runBlocking {
+        val fake = dayStore()
+        val d = doc(fake)
+        d.show(am)
+        val a = d.pasteDay(listOf(stroke("m")), listOf(stroke("e")))!!
+        fake.pages.removeAll { it.id == "pagePm" }
+        fake.page("pagePm", "d", CalendarTarget.HALF_PM, 1404f, 1872f, a.other.orders.zip(a.other.strokes))
+        fake.execs.clear()
+        assertTrue(d.revert(a))
+        assertEquals(0, d.strokes.size)
+        assertEquals(
+            (a.here.strokes + a.other.strokes).map { it.id }.toSet(),
+            writes(fake, "DELETE FROM stroke").map { text(it.args[0]) }.toSet(),
+        )
+        fake.execs.clear()
+        assertTrue(d.reapply(a))
+        assertEquals(a.here.strokes.map { it.id }, d.strokes.map { it.id })
+        assertEquals(am, d.target)
+    }
+
+    @Test
+    fun aDayWithInkOnOneHalfStillPastes_andOneWithNoneDoesNot() = runBlocking {
+        val d = doc(dayStore())
+        d.show(am)
+        assertEquals(1, d.pasteDay(emptyList(), listOf(stroke("e")))!!.other.strokes.size)
+        assertEquals(0, d.strokes.size)
+        assertEquals(null, d.pasteDay(emptyList(), emptyList()))
+    }
 }

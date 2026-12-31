@@ -257,3 +257,11 @@ marker (`MarkdownFormatter.blockAt`) and the markers wrapping the selection or t
 (`MarkdownFormatter.inlineOn`, exact to the marker, so `**bold**` is bold and not italic). Over
 a selection a style lights only when the whole of it carries the style, which is the state a
 press would take off. Actions (undo, link, search and the rest) never light.
+
+## Hidden toolbars (2026-12-31)
+
+The top bar and the format bar hide together, on the state every app shares (`TextChrome`,
+`docs/shell.md`). MINI's Full screen button flips them; where there is finger touch a button at
+the bar's end does, because a finger's double-tap picks a word here (proposed). The columns hold
+every button of both bars; Heading opens its levels beside its button. The find bar shows above
+the text whether or not the bars are hidden.

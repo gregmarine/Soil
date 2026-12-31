@@ -17,8 +17,11 @@ import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.TooltipCompat
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.notesprout.R
 import com.symmetricalpalmtree.soil.notesprout.objects.OutlineTree
+import com.symmetricalpalmtree.soil.paper.core.DeviceButton
+import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 
 /**
  * **The Contents**, Notesprout SN's: a left sidebar, "Contents" over a rule, then the headings as a
@@ -151,12 +154,23 @@ class ContentsPanel(private val activity: Activity, private val onPick: (pageId:
             addView(panel, FrameLayout.LayoutParams(panelWidth, ViewGroup.LayoutParams.MATCH_PARENT, Gravity.START))
         }
         dlg.setContentView(root)
+        dlg.setOnKeyListener { _, _, event ->
+            DeviceButtons.handle(event) {
+                when (it) {
+                    DeviceButton.PREVIOUS -> turn(page - 1)
+                    DeviceButton.NEXT -> turn(page + 1)
+                    DeviceButton.CONTENTS -> dlg.dismiss()
+                    DeviceButton.TOOLBARS -> Unit
+                }
+            }
+        }
         dlg.window?.let { w ->
             w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
             w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
             w.setDimAmount(0f)
         }
         dlg.setOnDismissListener { dialog = null; onDismiss() }
+        dlg.window?.let { Immersive.hideBars(it) }
         dlg.show()
     }
 

@@ -28,7 +28,8 @@ import android.view.ViewConfiguration
  * the list is 60 % of the glass, and a swipe should be measured against the paper it is on.
  *
  * **Finger only.** A stylus sequence is dropped whole (the user's call): the pen writes, the hand
- * navigates, and that is the same division `PageGestures` draws on the page itself.
+ * navigates, and that is the same division `PageGestures` draws on the page itself. The one
+ * exception is a device without finger touch ([FingerTouch]), where the pen's **tap** counts.
  *
  * **Optionally vertical too.** A host that gives [onSwipeDown] / [onSwipeUp] gets the flip's rule
  * rotated 90° ([SwipeMath.vertical], judged against the region's *height*) — the Bible reader's
@@ -74,6 +75,9 @@ class ListSwipe(
     private var minFlingVelocity = 0f
     private var touchSlop = 0f
 
+    /** The sequence is the pen's: a tap at most, and only on a device without finger touch. */
+    private var stylus = false
+
     /** Still a candidate tap: one finger, never moved past the slop. Dead once either fails. */
     private var tapAlive = false
 
@@ -91,7 +95,10 @@ class ListSwipe(
                 clear()
                 clearTwoFinger()
                 val view = region() ?: return
-                if (standDown() || isStylus(ev) || !inRegion(view, ev)) return
+                stylus = isStylus(ev)
+                // Without finger touch the pen is what taps, and only taps: its drags turn nothing.
+                if (stylus && !(FingerTouch.absent && onTap != null)) return
+                if (standDown() || !inRegion(view, ev)) return
                 if (minFlingVelocity == 0f) {
                     val config = ViewConfiguration.get(view.context)
                     minFlingVelocity = config.scaledMinimumFlingVelocity * SwipeMath.MIN_VELOCITY_MULT
@@ -148,7 +155,7 @@ class ListSwipe(
 
     /** Judges the one-finger sequence; true when a callback fired. */
     private fun commit(ev: MotionEvent): Boolean {
-        if (!active || standDown()) return false
+        if (!active || stylus || standDown()) return false
         val t = tracker ?: return false
         t.addMovement(ev)
         t.computeCurrentVelocity(1000)
