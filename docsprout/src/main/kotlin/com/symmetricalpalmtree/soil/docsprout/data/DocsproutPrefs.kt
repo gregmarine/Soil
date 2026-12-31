@@ -44,8 +44,15 @@ class DocsproutPrefs(context: Context) {
         get() = prefs.getString(KEY_ARRIVING, null)
         set(value) { prefs.edit().putString(KEY_ARRIVING, value).apply() }
 
+    /** The bars' hidden state as it last was here: used only when Soil cannot say
+     *  (`SharedChrome`). */
+    var chromeHidden: Boolean
+        get() = prefs.getBoolean(KEY_CHROME_HIDDEN, false)
+        set(value) { prefs.edit().putBoolean(KEY_CHROME_HIDDEN, value).apply() }
+
     private companion object {
         const val FILE = "docsprout"
+        const val KEY_CHROME_HIDDEN = "chromeHidden"
         const val KEY_TRAIL = "trail"
         const val KEY_ARRIVING = "arriving"
         const val KEY_LAST = "lastDocumentId"

@@ -114,6 +114,7 @@
     </FrameLayout>
 
     <View
+        android:id="@+id/topLine"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/inkBlack" />
@@ -143,6 +144,7 @@
     </FrameLayout>
 
     <View
+        android:id="@+id/pagerLine"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/inkBlack" />

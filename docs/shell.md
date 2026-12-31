@@ -126,6 +126,20 @@ Supernote. A Supernote shows no seedling there and keeps its side menu.
 - The sketchbook does not have it yet (it does not run on the Penstar Mini yet).
 - Nothing opens it from outside Sproutscape: no floating button and no edge gesture (Greg).
 
+## No status bar, and one hidden state
+
+Every screen, panel, sheet and dialog of every Sprout app hides the system bars (Greg,
+2026-12-31), on every device; a swipe from the edge peeks them. The window in front decides, so
+each asks for itself (`Immersive`): the activities through `everywhere` in the app's `onCreate`,
+the dialogs through `Dialogs.style`, a full-window `Dialog` by `hideBars` before its `show()`.
+A new full-window `Dialog` must do the same. The window's layout is left alone, so a screen that
+gives way to the keyboard still does.
+
+The toolbars hide in every app, on Soil's one flag (`SharedChrome`). The paper screens have
+`ChromeToggle` and `CollapsedChrome`; the document and the Bible, which have no paper, have
+`TextChrome`: the corner mark, and the bars' own buttons in as many columns as the room asks for.
+A touch beside the open columns only closes them.
+
 ## What stays the firmware's
 
 - The refresh on a swipe up of the right bar, and its flash.

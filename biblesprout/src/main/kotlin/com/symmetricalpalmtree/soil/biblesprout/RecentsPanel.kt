@@ -1,5 +1,6 @@
 package com.symmetricalpalmtree.soil.biblesprout
 
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.bibleref.*
 
 import android.app.Activity
@@ -157,6 +158,7 @@ class RecentsPanel(
             }
         })
 
+        dialog.window?.let { Immersive.hideBars(it) }
         dialog.show()
     }
 

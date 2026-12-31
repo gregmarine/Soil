@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.paper.ink.PaperEngines
 import com.symmetricalpalmtree.soil.seam.ISeamClient
 import com.symmetricalpalmtree.soil.seam.ISeamStore
@@ -81,6 +82,7 @@ class CalsproutApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Immersive.everywhere(this)
         PaperEngines.register()
         soil = SeamConnection(this, BuildConfig.SOIL_PACKAGE)
         // Whatever Soil lent is dead with it: the next ask opens again.

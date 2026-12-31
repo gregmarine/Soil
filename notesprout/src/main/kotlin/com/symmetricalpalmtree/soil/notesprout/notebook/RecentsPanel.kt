@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.AppCompatTextView
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.notesprout.R
 import com.symmetricalpalmtree.soil.paper.core.DeviceButton
 import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
@@ -144,6 +145,7 @@ open class EdgeListPanel<T>(
             w.setDimAmount(0f)
         }
         dlg.setOnDismissListener { dialog = null; onDismiss() }
+        dlg.window?.let { Immersive.hideBars(it) }
         dlg.show()
     }
 

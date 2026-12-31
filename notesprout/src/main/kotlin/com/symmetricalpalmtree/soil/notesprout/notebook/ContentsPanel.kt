@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.appcompat.widget.TooltipCompat
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.notesprout.R
 import com.symmetricalpalmtree.soil.notesprout.objects.OutlineTree
 import com.symmetricalpalmtree.soil.paper.core.DeviceButton
@@ -169,6 +170,7 @@ class ContentsPanel(private val activity: Activity, private val onPick: (pageId:
             w.setDimAmount(0f)
         }
         dlg.setOnDismissListener { dialog = null; onDismiss() }
+        dlg.window?.let { Immersive.hideBars(it) }
         dlg.show()
     }
 

@@ -1,5 +1,6 @@
 package com.symmetricalpalmtree.soil.biblesprout
 
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.bibleref.*
 
 import android.app.Activity
@@ -123,6 +124,7 @@ class FootnotePopup(
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         }
         root.doOnLayout { place(root, panel) }
+        dialog.window?.let { Immersive.hideBars(it) }
         dialog.show()
     }
 

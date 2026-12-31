@@ -1,6 +1,7 @@
 package com.symmetricalpalmtree.soil
 
 import android.app.Application
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.bootstrap.Library
 import com.symmetricalpalmtree.soil.data.index.SoilIndex
 import com.symmetricalpalmtree.soil.pad.PadPrefs
@@ -16,6 +17,7 @@ class SoilApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Immersive.everywhere(this)
         PaperEngines.register()
         Library.follow(this, appScope)
         // The index is opened here, off the main thread, and never waited for: on a first launch

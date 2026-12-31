@@ -1,6 +1,7 @@
 package com.symmetricalpalmtree.soil.docsprout.editor
 
 import android.content.Context
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -29,6 +30,21 @@ internal class HeadingMenu(private val context: Context, private val onPick: (le
         if (popup.isShowing) { popup.dismiss(); return }
         buttons.forEachIndexed { i, b -> b.isSelected = i + 1 == level }
         popup.showAsDropDown(anchor, 0, (GAP_DP * context.resources.displayMetrics.density).toInt())
+    }
+
+    /** The same, beside [anchor], which is a button of the hidden toolbar's columns. */
+    fun toggleBeside(anchor: View, level: Int) {
+        if (popup.isShowing) { popup.dismiss(); return }
+        buttons.forEachIndexed { i, b -> b.isSelected = i + 1 == level }
+        val content = popup.contentView
+        content.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+        val at = IntArray(2).also { anchor.getLocationInWindow(it) }
+        val gap = (GAP_DP * context.resources.displayMetrics.density).toInt()
+        val lowest = anchor.rootView.height - content.measuredHeight - gap
+        popup.showAtLocation(
+            anchor, Gravity.TOP or Gravity.START,
+            (at[0] - content.measuredWidth - gap).coerceAtLeast(0), at[1].coerceAtMost(lowest).coerceAtLeast(0),
+        )
     }
 
     fun dismiss() {

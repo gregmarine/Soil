@@ -17,6 +17,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
+import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.paper.R
 import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.ListSwipe
@@ -146,6 +147,7 @@ class BacklinksPanel<K>(
             }
         })
 
+        dialog.window?.let { Immersive.hideBars(it) }
         dialog.show()
     }
 

@@ -8,117 +8,127 @@
     android:background="@color/paperWhite"
     android:orientation="vertical">
 
-    <!-- A FrameLayout, not a row: the title is centred on the SCREEN, so it stays put whatever
-         flanks it. -->
-    <FrameLayout
-        android:id="@+id/topBarRow"
+    <!-- What hides with the toolbars (`TextChrome`). The find bar is not in it: it can be up
+         while they are hidden. -->
+    <LinearLayout
+        android:id="@+id/bars"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/toolbar_bar_thickness"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp">
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="wrap_content"
+        <!-- A FrameLayout, not a row: the title is centred on the SCREEN, so it stays put whatever
+             flanks it. -->
+        <FrameLayout
+            android:id="@+id/topBarRow"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/toolbar_bar_thickness"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginStart="196dp"
+                android:layout_marginEnd="196dp"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/inkBlack"
+                android:textSize="16sp" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_gravity="start"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/btnBack"
+                    style="@style/Widget.Soil.ToolbarButton"
+                    android:contentDescription="@string/cd_close"
+                    android:src="@drawable/ic_arrow_left" />
+
+                <!-- Back to the document a link was followed from. Absent when no link was. -->
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/btnTrailBack"
+                    style="@style/Widget.Soil.ToolbarButton"
+                    android:contentDescription="@string/cd_trail_back"
+                    android:src="@drawable/ic_arrow_bar_to_left"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:layout_gravity="end"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- What links to this document. Absent when nothing does. -->
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/btnBacklinks"
+                    style="@style/Widget.Soil.ToolbarButton"
+                    android:contentDescription="@string/cd_backlinks"
+                    android:src="@drawable/ic_link"
+                    android:visibility="gone" />
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/btnExport"
+                    style="@style/Widget.Soil.ToolbarButton"
+                    android:contentDescription="@string/cd_export"
+                    android:src="@drawable/ic_file_export" />
+
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/btnTextSize"
+                    style="@style/Widget.Soil.ToolbarButton"
+                    android:contentDescription="@string/cd_text_size"
+                    android:src="@drawable/ic_text_size" />
+
+                <!-- The document as its Markdown source. It wears a border while the source is
+                     showing; without one, the rendered document is. -->
+                <androidx.appcompat.widget.AppCompatImageButton
+                    android:id="@+id/btnMode"
+                    style="@style/Widget.Soil.ToolbarButton"
+                    android:contentDescription="@string/cd_mode"
+                    android:src="@drawable/ic_markdown" />
+            </LinearLayout>
+
+        </FrameLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/inkBlack" />
+
+        <!-- The format bar's buttons are NOT declared here: the rows' cut moves the real views between
+             the bar and the rows under it. Both are in flow: the rows push the text down rather than
+             floating over it, because an overlay ghosts on e-ink. -->
+        <LinearLayout
+            android:id="@+id/formatBar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:layout_marginStart="196dp"
-            android:layout_marginEnd="196dp"
-            android:ellipsize="end"
-            android:singleLine="true"
-            android:textColor="@color/inkBlack"
-            android:textSize="16sp" />
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="start"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="6dp" />
 
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnBack"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:contentDescription="@string/cd_close"
-                android:src="@drawable/ic_arrow_left" />
-
-            <!-- Back to the document a link was followed from. Absent when no link was. -->
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnTrailBack"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:contentDescription="@string/cd_trail_back"
-                android:src="@drawable/ic_arrow_bar_to_left"
-                android:visibility="gone" />
-        </LinearLayout>
-
+        <!-- Where the bar's tail wraps when it does not fit: further rows of the same bar, always
+             shown, GONE only while everything fits on the first. -->
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_gravity="end"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:id="@+id/formatBarRows"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="6dp"
+            android:visibility="gone" />
+    </LinearLayout>
 
-            <!-- What links to this document. Absent when nothing does. -->
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnBacklinks"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:contentDescription="@string/cd_backlinks"
-                android:src="@drawable/ic_link"
-                android:visibility="gone" />
-
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnExport"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:contentDescription="@string/cd_export"
-                android:src="@drawable/ic_file_export" />
-
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnTextSize"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:contentDescription="@string/cd_text_size"
-                android:src="@drawable/ic_text_size" />
-
-            <!-- The document as its Markdown source. It wears a border while the source is
-                 showing; without one, the rendered document is. -->
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnMode"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:contentDescription="@string/cd_mode"
-                android:src="@drawable/ic_markdown" />
-        </LinearLayout>
-
-    </FrameLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/inkBlack" />
-
-    <!-- The format bar's buttons are NOT declared here: the rows' cut moves the real views between
-         the bar and the rows under it. Both are in flow: the rows push the text down rather than
-         floating over it, because an overlay ghosts on e-ink. -->
-    <LinearLayout
-        android:id="@+id/formatBar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="8dp"
-        android:paddingTop="6dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="6dp" />
-
-    <!-- Where the bar's tail wraps when it does not fit: further rows of the same bar, always
-         shown, GONE only while everything fits on the first. -->
-    <LinearLayout
-        android:id="@+id/formatBarRows"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:paddingStart="8dp"
-        android:paddingEnd="8dp"
-        android:paddingBottom="6dp"
-        android:visibility="gone" />
     <!-- Find and replace, hidden until Ctrl+F or the bar's search tool asks for it. Two rows:
          `[find][n of m][‹][›][✕]` over `[replace][Replace][All]`.
 
@@ -279,11 +289,13 @@
     </LinearLayout>
 
     <View
+        android:id="@+id/barsLine"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="@color/inkBlack" />
 
     <FrameLayout
+        android:id="@+id/content"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">

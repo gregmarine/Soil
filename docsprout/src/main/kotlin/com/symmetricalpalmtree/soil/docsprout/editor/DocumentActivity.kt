@@ -9,6 +9,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.Log
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
 import androidx.activity.result.contract.ActivityResultContracts
@@ -32,7 +33,11 @@ import com.symmetricalpalmtree.soil.docsprout.editor.rich.RichOps
 import com.symmetricalpalmtree.soil.markdown.rich.RichParse
 import com.symmetricalpalmtree.soil.markdown.rich.RichWrite
 import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
+import com.symmetricalpalmtree.soil.paper.R as PaperR
+import com.symmetricalpalmtree.soil.paper.core.DeviceButton
 import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
+import com.symmetricalpalmtree.soil.paper.chrome.TextChrome
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
@@ -115,6 +120,8 @@ class DocumentActivity : AppCompatActivity() {
         if (!opened || !::format.isInitialized) return
         FormatBar.wear(barButtons, format.state())
     }
+    /** The bars hidden and shown, on the state every app shares. */
+    private lateinit var chrome: TextChrome
     private lateinit var findBar: FindReplaceBar
     private lateinit var textSize: TextSizeControl
     private lateinit var proofread: ProofreadController
@@ -154,8 +161,8 @@ class DocumentActivity : AppCompatActivity() {
         TopGuard.applyInsetPadding(binding.root)
         prefs = DocsproutPrefs(this)
         binding.btnBack.setOnClickListener { finish() }
-        TouchlessTools.menu(binding.btnBack.parent as android.widget.LinearLayout, this, Intent(Seam.ACTION_QUICK_MENU).setPackage(com.symmetricalpalmtree.soil.docsprout.BuildConfig.SOIL_PACKAGE))
-        buildChrome()
+        val seedling = TouchlessTools.menu(binding.btnBack.parent as android.widget.LinearLayout, this, Intent(Seam.ACTION_QUICK_MENU).setPackage(com.symmetricalpalmtree.soil.docsprout.BuildConfig.SOIL_PACKAGE))
+        buildChrome(seedling)
         binding.editor.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
 
@@ -271,7 +278,7 @@ class DocumentActivity : AppCompatActivity() {
     }
 
     /** The bar, its rows, the chords, find, the tools, the text size and the rename. */
-    private fun buildChrome() {
+    private fun buildChrome(seedling: View?) {
         tools = EditorTools(this, binding, ::surface, ::rendered, onEdited = ::save)
         findBar = FindReplaceBar(this, binding, ::surface, ::rendered, keepCaretVisible = { tools.keepCaretVisible() }, onReplacedAll = ::save)
         format = FormatActions(
@@ -303,7 +310,7 @@ class DocumentActivity : AppCompatActivity() {
                 }
             },
         )
-        val headingMenu = HeadingMenu(this) { level -> if (opened) { format.block(MarkdownFormatter.Block.HEADING, level); wearState() } }
+        val headingMenu = HeadingMenu(this) { level -> chrome.close(); if (opened) { format.block(MarkdownFormatter.Block.HEADING, level); wearState() } }
         barButtons = FormatBar.build(
             binding.formatBar,
             onTool = { if (opened) { format.run(it); wearState() } },
@@ -317,6 +324,31 @@ class DocumentActivity : AppCompatActivity() {
         }
         rows = FormatBarRows(binding.formatBar, binding.formatBarRows)
         rows.watchWidth()
+        val app = application as DocsproutApp
+        // A finger's double-tap picks a word here, so hiding has a button where there is no
+        // device button for it.
+        val btnHide = if (FingerTouch.absent) null else {
+            val group = binding.btnMode.parent as android.widget.LinearLayout
+            TouchlessTools.button(group, group.childCount, PaperR.drawable.ic_eye_off, PaperR.string.cd_toolbars) { chrome.toggle() }
+        }
+        chrome = TextChrome(
+            this, binding.content, listOf(binding.bars, binding.barsLine),
+            entries = {
+                listOfNotNull(
+                    binding.btnBack, seedling, binding.btnTrailBack, binding.btnBacklinks,
+                    binding.btnExport, binding.btnTextSize, binding.btnMode,
+                ).map { TextChrome.Entry(it) } +
+                    listOfNotNull(btnHide?.let { TextChrome.Entry(it, icon = PaperR.drawable.ic_eye) }) +
+                    barButtons.map { (tool, button) ->
+                        TextChrome.Entry(button, onTap = if (tool != FormatTool.HEADING) null else { anchor -> if (opened) headingMenu.toggleBeside(anchor, format.state().level) })
+                    }
+            },
+            local = prefs.chromeHidden,
+            readShared = app::sharedChromeHidden,
+            writeShared = app::putSharedChromeHidden,
+            onChanged = { prefs.chromeHidden = it },
+            onClose = headingMenu::dismiss,
+        )
         shortcuts = EditorShortcuts(format, ::rendered, ::toggleMode)
         binding.btnMode.setOnClickListener { toggleMode() }
         binding.btnExport.setOnClickListener { export() }
@@ -336,9 +368,13 @@ class DocumentActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (opened && shortcuts.handle(event)) return true
+        if (DeviceButton.of(event.keyCode) == DeviceButton.TOOLBARS && ::chrome.isInitialized && DeviceButtons.handle(event) { chrome.toggle() }) return true
         if (opened && DeviceButtons.scroller(event, surface())) return true
         return super.dispatchKeyEvent(event)
     }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean =
+        (::chrome.isInitialized && chrome.spend(ev)) || super.dispatchTouchEvent(ev)
 
     /**
      * One document screen at a time. Asked for the document already showing, it stays; asked
@@ -683,6 +719,7 @@ class DocumentActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::chrome.isInitialized) chrome.follow()
         // The pad, or a notebook, may have copied ink while this screen was behind.
         if (::inkPaste.isInitialized) inkPaste.refresh()
         if (::biblePaste.isInitialized) biblePaste.refresh()
