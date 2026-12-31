@@ -112,6 +112,7 @@ class FootnotePopup(
             addView(panel, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
 
+        dialog.setOnKeyListener { _, _, event -> com.symmetricalpalmtree.soil.paper.core.DeviceButtons.handle(event) {} }
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dialog.setOnDismissListener { onDismissed() }

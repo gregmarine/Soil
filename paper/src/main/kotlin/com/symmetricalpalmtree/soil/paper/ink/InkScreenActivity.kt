@@ -11,6 +11,7 @@ import com.symmetricalpalmtree.gpaper.core.model.Selection
 import com.symmetricalpalmtree.gpaper.core.model.SelectionMove
 import com.symmetricalpalmtree.gpaper.core.model.Stroke
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import com.symmetricalpalmtree.soil.paper.chrome.InkSelectionBar
 import com.symmetricalpalmtree.soil.paper.chrome.UndoRedoStack
@@ -131,6 +132,7 @@ abstract class InkScreenActivity<A : Any> : PaperScreenActivity() {
             lastPenLiftAt = android.os.SystemClock.uptimeMillis()
             if (!opened || closing) return
             val page = inkPage ?: return
+            if (openedByDot(stroke)) return
             // A page has no ceiling (arc 22 / X2): every committed stroke is taken.
             page.addStroke(stroke)
             record(InkAction.Drew(page.pageId, stroke))
@@ -204,6 +206,25 @@ abstract class InkScreenActivity<A : Any> : PaperScreenActivity() {
      * default.
      */
     protected open fun onLassoTap(x: Float, y: Float) {}
+
+    /**
+     * A pen dot on something that opens, where no finger can tap it ([PenDot]): what it opens, or
+     * null when the dot is ink. Asked while the dot is still on the page and in nothing else.
+     */
+    protected open fun opensAt(dot: PenDot): (() -> Unit)? = null
+
+    /** The dot leaves the page and was never the document's, so there is nothing to undo. Posted:
+     *  the engine is still inside its own commit when it tells of the stroke. */
+    private fun openedByDot(stroke: Stroke): Boolean {
+        if (!FingerTouch.absent || contactClosedBar) return false
+        val open = PenDot.of(stroke, contactHeldMs)?.let { opensAt(it) } ?: return false
+        paper.asView().post {
+            if (isFinishing || isDestroyed) return@post
+            paper.removeStrokes(listOf(stroke.id))
+            open()
+        }
+        return true
+    }
 
     /** When the pen last lifted, as the engine told it. */
     @Volatile

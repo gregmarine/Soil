@@ -40,6 +40,7 @@ import com.symmetricalpalmtree.soil.paper.ink.InkPage
 import com.symmetricalpalmtree.soil.paper.ink.InkPlacement
 import com.symmetricalpalmtree.soil.paper.ink.InkScreenActivity
 import com.symmetricalpalmtree.soil.paper.ink.InkWire
+import com.symmetricalpalmtree.soil.paper.ink.PenDot
 import com.symmetricalpalmtree.soil.paper.templates.BuiltInTemplates
 import com.symmetricalpalmtree.soil.seam.SeamCalBacklink
 import com.symmetricalpalmtree.soil.seam.SeamClip
@@ -510,18 +511,28 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
      * 1:1. Inside `runPageOp` so it is serialised against a page swap.
      */
     private suspend fun doubleTap(x: Float, y: Float) {
-        val t = document?.target ?: return
-        val decision = CalendarDoubleTap.decide(
-            kind = t.kind, x = x, y = y, date = t.localDate,
-            month = if (t.kind == CalendarTarget.KIND_MONTH) monthGeometry() else null,
-            week = if (t.kind == CalendarTarget.KIND_WEEK) weekGeometry() else null,
-        )
-        when (decision) {
+        when (val decision = tapDecision(x, y)) {
             is CalendarDoubleTap.Decision.OpenDay -> nav.dayAt(decision.date)?.let { showMove(it) }
             CalendarDoubleTap.Decision.Toggle -> toggleChrome()
             CalendarDoubleTap.Decision.Nothing -> Unit
         }
     }
+
+    private fun tapDecision(x: Float, y: Float): CalendarDoubleTap.Decision {
+        val t = document?.target ?: return CalendarDoubleTap.Decision.Nothing
+        return CalendarDoubleTap.decide(
+            kind = t.kind, x = x, y = y, date = t.localDate,
+            month = if (t.kind == CalendarTarget.KIND_MONTH) monthGeometry() else null,
+            week = if (t.kind == CalendarTarget.KIND_WEEK) weekGeometry() else null,
+        )
+    }
+
+    /** Where no finger can double-tap, the pen held still on a day opens it (Greg, 2026-12-31). A
+     *  short dot stays ink: a day's cell is for writing in. */
+    override fun opensAt(dot: PenDot): (() -> Unit)? =
+        if (dot.held && tapDecision(dot.x, dot.y) is CalendarDoubleTap.Decision.OpenDay) {
+            { runPageOp { doubleTap(dot.x, dot.y) } }
+        } else null
 
     /**
      * The Events door. The day it opens on is the **first day of the period showing** — the 1st of

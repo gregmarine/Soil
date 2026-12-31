@@ -163,3 +163,9 @@ per process, so a second notebook never saw what the calendar had copied: it rea
 open. `adb shell am force-stop` of Soil drops its accessibility service and with it the side
 menu; the way back is in `building.md`. Over adb, the Supernote's file picker answers a tap on
 its Save button though not on its rows; a long-press is `input swipe x y x y 1200`.
+
+## Without finger touch
+
+On the Penstar eNote Mini the double-tap that opens a day from the Month or the Week is the pen
+**held still** on it for half a second (`PenDot.held`; Greg, 2026-12-31). The day opens at the
+lift, and the dot leaves the page. A shorter dot is ink: a day's cell is for writing in.

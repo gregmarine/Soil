@@ -43,6 +43,7 @@ import com.symmetricalpalmtree.soil.notesprout.objects.TrailEntry
 import com.symmetricalpalmtree.soil.notesprout.objects.PageLabels
 import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
 import com.symmetricalpalmtree.soil.paper.core.FingerTouch
+import com.symmetricalpalmtree.soil.paper.ink.PenDot
 import com.symmetricalpalmtree.soil.paper.templates.Bitmaps
 import com.symmetricalpalmtree.soil.paper.templates.PaperSource
 import com.symmetricalpalmtree.soil.paper.templates.TemplateFit
@@ -628,6 +629,12 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
         override fun onFingerDoubleTap(x: Float, y: Float) = toggleChrome()
     }
 
+    /** The pen's dot on a sticky or a link is the finger's tap. */
+    override fun opensAt(dot: PenDot): (() -> Unit)? =
+        if (document?.stickyAt(dot.x, dot.y) != null || followFlow.linkAt(dot.x, dot.y)) {
+            { if (!openStickyAt(dot.x, dot.y)) followFlow.followAt(dot.x, dot.y) }
+        } else null
+
     // ── The paper's callbacks: ink to the base, objects here ──────
 
     private val notebookListener = object : PaperListener {
@@ -656,7 +663,8 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
         override fun onPaperTapped(x: Float, y: Float) {
             if (!opened || closing) return
             if (tapDismissedPopup) return
-            // No finger to follow with: the lasso's tap is what opens a sticky or a link there.
+            // No finger to follow with: the pen's tap opens a sticky or a link, whichever is armed
+            // ([opensAt] is the pen's own half).
             if (FingerTouch.absent && (openStickyAt(x, y) || followFlow.followAt(x, y))) return
             if (!SoilClipboard.hasObjects && !BibleClipboard.has) return
             doObjectPaste(tapX = x, tapY = y)
