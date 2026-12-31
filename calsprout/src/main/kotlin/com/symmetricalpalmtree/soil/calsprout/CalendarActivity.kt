@@ -40,7 +40,6 @@ import com.symmetricalpalmtree.soil.paper.ink.InkPage
 import com.symmetricalpalmtree.soil.paper.ink.InkPlacement
 import com.symmetricalpalmtree.soil.paper.ink.InkScreenActivity
 import com.symmetricalpalmtree.soil.paper.ink.InkWire
-import com.symmetricalpalmtree.soil.paper.ink.PenDot
 import com.symmetricalpalmtree.soil.paper.templates.BuiltInTemplates
 import com.symmetricalpalmtree.soil.seam.SeamCalBacklink
 import com.symmetricalpalmtree.soil.seam.SeamClip
@@ -94,7 +93,7 @@ import kotlin.coroutines.resume
  * does ([InkClip.envelopeOf]); while the lasso is armed and ink is on the clipboard, **a stylus
  * tap on bare paper pastes it centred on the tap** (the notebook's tap-to-place), selected; the
  * [LassoPopup] under a re-tap holds Paste at the source coordinates and Clear. A finger long-press
- * raises the page sheet: Copy page writes the page — a Day both halves — as a notebook page clip
+ * raises the page sheet: Copy page writes the page showing — of a Day, the half showing — as a notebook page clip
  * papered with the grid ([InkClip.pageEnvelopeOf]), which the notebook's page sheet pastes before
  * or after; Paste page lands a copied page's ink on the showing page at its own coordinates;
  * Export… opens Soil's export screen on the period showing ([RenderKey], [RenderService]).
@@ -342,7 +341,8 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
             extraRects = { floatingRects() },
             extraContains = { x, y -> floatingContains(x, y) },
             // The surface accepts no ink until the page is truly on it.
-            blockAll = { !opened },
+            // Nor while a hold has spent the contact that is still down.
+            blockAll = { !opened || penSpent },
         )
         gestures = PageGestures(
             host = paper.asView(),
@@ -529,9 +529,9 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
 
     /** Where no finger can double-tap, the pen held still on a day opens it (Greg, 2026-12-31). A
      *  short dot stays ink: a day's cell is for writing in. */
-    override fun opensAt(dot: PenDot): (() -> Unit)? =
-        if (dot.held && tapDecision(dot.x, dot.y) is CalendarDoubleTap.Decision.OpenDay) {
-            { runPageOp { doubleTap(dot.x, dot.y) } }
+    override fun holdOpensAt(x: Float, y: Float): (() -> Unit)? =
+        if (tapDecision(x, y) is CalendarDoubleTap.Decision.OpenDay) {
+            { runPageOp { doubleTap(x, y) } }
         } else null
 
     /**
@@ -820,7 +820,7 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
     }
 
     /**
-     * Copy page: the showing page — a Day, both halves, AM then PM — as a notebook page clip
+     * Copy page: the page on the glass and nothing else — of a Day, the half showing (Greg, 2026-12-31; both halves before) — as a notebook page clip
      * papered with its grid. The showing page is flushed first; the other half is read as stored.
      * The grid is rendered alone (no ring, no marks): paper, not a snapshot of today.
      */
@@ -830,19 +830,11 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
         val ink = doc.captureInk()
         val w = doc.pageWidth
         val h = doc.pageHeight
-        val halves = if (t.kind == CalendarTarget.KIND_DAY) {
-            val other = CalendarTarget.of(CalendarTarget.KIND_DAY, t.localDate, if (t.half == CalendarTarget.HALF_AM) CalendarTarget.HALF_PM else CalendarTarget.HALF_AM)
-            val store = (application as CalsproutApp).calendar()
-            val stored = withContext(Dispatchers.IO) { store.readPage(other) }
-            listOf(t to ink, other to stored.strokes).sortedBy { it.first.half }
-        } else {
-            listOf(t to ink)
-        }
-        // The grids are page-sized bitmaps encoded to WEBP, and the envelope is every stroke
+        // The grid is a page-sized bitmap encoded to WEBP, and the envelope is every stroke
         // encoded: none of it on Main.
         val now = System.currentTimeMillis()
         val (pages, envelope, bytes) = withContext(Dispatchers.Default) {
-            val pages = halves.map { (target, strokes) -> InkClip.PageInk(w, h, gridBytes(target), strokes) }
+            val pages = listOf(InkClip.PageInk(w, h, gridBytes(t), ink))
             val envelope = InkClip.pageEnvelopeOf(pages, now) { CalendarStore.newId() }
             val strokes = pages.flatMap { p -> p.strokes.map { it.second } }
             val bytes = if (envelope != null && InkWire.withinLimits(strokes)) ClipEnvelope.encode(envelope) else null
@@ -921,7 +913,7 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
     /**
      * The page sheet's Paste page: a copied page's ink onto the showing page **at its own
      * coordinates** — the calendar has no page to insert, so the page's layout is what carries
-     * over (a notebook page's, a pad page's, another calendar page's; of a Day's two, [PagePaste] says which).
+     * over (a notebook page's, a pad page's, another calendar page's; of several, [PagePaste] says which).
      */
     private suspend fun pastePage() {
         val env = readClip()
@@ -930,8 +922,7 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
             Dialogs.problem(this, R.string.calendar_paste_page_failed_title, R.string.calendar_paste_page_failed_body)
             return
         }
-        val target = document?.target ?: return
-        land(PagePaste.strokes(env, half = if (target.kind == CalendarTarget.KIND_DAY) target.half else 0), null, null)
+        land(PagePaste.strokes(env), null, null)
     }
 
     private suspend fun land(strokes: List<Stroke>, tapX: Float?, tapY: Float?) {

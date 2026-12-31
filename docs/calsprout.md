@@ -99,13 +99,12 @@ Copy and paste, never Send (Greg, 2026-10-05), in the notebook's shape exactly (
 - **Pages.** Copy page writes the page as a notebook page clip (`InkClip.pageEnvelopeOf`): the
   page row at the page's size, the stroke rows, and a `template` row carrying the grid rendered
   alone (no ring, no marks) as a picture under the image token, so a notebook reuses the row by
-  bytes and the same month twice mints one. **A Day writes both halves, AM then PM, as two
-  pages.** A notebook's page sheet pastes them before or after the page showing, every page in
-  order, on its own paper, one undo step; the Scratch Pad pastes a page as a new page after
-  the current one; the calendar's own Paste page lays a copied page's ink on the showing page
-  at its own coordinates, since it has no page to insert. Of a copied Day's two pages the showing
-  half takes its own half's ink, or the first half that has any (`PagePaste`, 2026-12-31; before,
-  always AM's, so a day written on in the afternoon pasted as "no ink").
+  bytes and the same month twice mints one. **Copy page takes the page on
+  the glass and nothing else: of a Day, the half showing** (Greg, 2026-12-31; both halves as two
+  pages before). A notebook's page sheet pastes it before or after the page showing, on its own
+  paper, one undo step; the Scratch Pad pastes a page as a new page after the current one; the
+  calendar's own Paste page lays a copied page's ink on the showing page at its own coordinates,
+  since it has no page to insert (`PagePaste`: the first copied page with ink).
 
 ## Export
 
@@ -136,7 +135,7 @@ skipped (Greg, 2026-10-06), its checks are in the commit.
 ## Decisions (Greg, 2026-10-05 and 2026-10-06)
 
 - All four parts of SN's calendar come across: pages, events, ink across, export.
-- Ink across is copy and paste, never Send. A Day copies both halves as two pages.
+- Ink across is copy and paste, never Send. A Day copied both halves as two pages until 2026-12-31; now the half showing.
 - A calendar day is a link target, from a notebook and a document; the calendar lists what links
   to it.
 - Events exactly as SN built them.
@@ -167,5 +166,7 @@ its Save button though not on its rows; a long-press is `input swipe x y x y 120
 ## Without finger touch
 
 On the Penstar eNote Mini the double-tap that opens a day from the Month or the Week is the pen
-**held still** on it for half a second (`PenDot.held`; Greg, 2026-12-31). The day opens at the
-lift, and the dot leaves the page. A shorter dot is ink: a day's cell is for writing in.
+**held still** on it for half a second (Greg, 2026-12-31). The day opens while the pen is still
+down: the screen ends the contact for the engine as a cancelled one, takes away what it had
+drawn, and blocks the page until the lift (`InkScreenActivity.holdOpensAt`, `penSpent`). A
+shorter dot is ink: a day's cell is for writing in.

@@ -5,6 +5,7 @@ import android.util.Log
 import android.view.View
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
+import android.view.MotionEvent
 import com.symmetricalpalmtree.gpaper.core.PaperListener
 import com.symmetricalpalmtree.gpaper.core.Tool
 import com.symmetricalpalmtree.gpaper.core.model.Selection
@@ -132,6 +133,7 @@ abstract class InkScreenActivity<A : Any> : PaperScreenActivity() {
             lastPenLiftAt = android.os.SystemClock.uptimeMillis()
             if (!opened || closing) return
             val page = inkPage ?: return
+            if (penSpent) { dropFromPage(stroke); return }
             if (openedByDot(stroke)) return
             // A page has no ceiling (arc 22 / X2): every committed stroke is taken.
             page.addStroke(stroke)
@@ -217,13 +219,91 @@ abstract class InkScreenActivity<A : Any> : PaperScreenActivity() {
      *  the engine is still inside its own commit when it tells of the stroke. */
     private fun openedByDot(stroke: Stroke): Boolean {
         if (!FingerTouch.absent || contactClosedBar) return false
-        val open = PenDot.of(stroke, contactHeldMs)?.let { opensAt(it) } ?: return false
+        val open = PenDot.of(stroke.points)?.let { opensAt(it) } ?: return false
         paper.asView().post {
             if (isFinishing || isDestroyed) return@post
             paper.removeStrokes(listOf(stroke.id))
             open()
         }
         return true
+    }
+
+    private fun dropFromPage(stroke: Stroke) {
+        paper.asView().post { if (!isFinishing && !isDestroyed) paper.removeStrokes(listOf(stroke.id)) }
+    }
+
+    // ── The pen held still, where no finger can double-tap ───────────────────
+
+    /** What the pen held still at ([x], [y]) opens, or null where a hold is only a dot of ink. */
+    protected open fun holdOpensAt(x: Float, y: Float): (() -> Unit)? = null
+
+    /**
+     * The pen is still down, but its contact has opened something and is spent: nothing it does
+     * until the lift is ink. A screen with a hold blocks its whole page while this is true
+     * (`PaperChrome.blockAll`), or the pen's service would go on drawing over what opened.
+     */
+    protected var penSpent = false
+        private set
+
+    private var holdFrom: MotionEvent? = null
+
+    private val holdRunnable = Runnable {
+        val down = holdFrom ?: return@Runnable
+        val open = holdOpensAt(down.x - paperX(), down.y - paperY())
+        if (open == null || !opened || closing) { endHoldWatch(); return@Runnable }
+        // The contact ends here for the engine, as one the system took away: what it had drawn
+        // goes ([onStrokeCommitted]), and the page swap finds no stroke in progress.
+        penSpent = true
+        val cancel = MotionEvent.obtain(down).apply { action = MotionEvent.ACTION_CANCEL }
+        endHoldWatch()
+        try { super.dispatchTouchEvent(cancel) } finally { cancel.recycle() }
+        pushExclusions()
+        open()
+    }
+
+    private val paperAt = IntArray(2)
+    private fun paperX(): Int { paper.asView().getLocationInWindow(paperAt); return paperAt[0] }
+    private fun paperY(): Int { paper.asView().getLocationInWindow(paperAt); return paperAt[1] }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (penSpent) {
+            if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+                penSpent = false
+                pushExclusions()
+            }
+            if (ev.actionMasked != MotionEvent.ACTION_DOWN) return true
+            // A down means the lift was lost: this is a new contact.
+            penSpent = false
+            pushExclusions()
+        }
+        val handled = super.dispatchTouchEvent(ev)
+        if (FingerTouch.absent) watchHold(ev)
+        return handled
+    }
+
+    private fun watchHold(ev: MotionEvent) {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                endHoldWatch()
+                val nib = ev.getToolType(0) == MotionEvent.TOOL_TYPE_STYLUS && ev.buttonState and MotionEvent.BUTTON_STYLUS_PRIMARY == 0
+                if (!nib || !opened || closing || contactClosedBar || selectionActive || paper.tool != Tool.PEN) return
+                if (chrome.overChrome(ev) || holdOpensAt(ev.x - paperX(), ev.y - paperY()) == null) return
+                holdFrom = MotionEvent.obtain(ev)
+                paper.asView().postDelayed(holdRunnable, PenDot.HOLD_MS)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                val down = holdFrom ?: return
+                if (kotlin.math.abs(ev.x - down.x) > PenDot.MAX_EXTENT_PX || kotlin.math.abs(ev.y - down.y) > PenDot.MAX_EXTENT_PX) endHoldWatch()
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> endHoldWatch()
+        }
+    }
+
+    private fun endHoldWatch() {
+        val from = holdFrom ?: return
+        holdFrom = null
+        from.recycle()
+        paper.asView().removeCallbacks(holdRunnable)
     }
 
     /** When the pen last lifted, as the engine told it. */

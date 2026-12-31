@@ -121,10 +121,6 @@ abstract class PaperScreenActivity : AppCompatActivity() {
      *  [initChrome], from `TouchlessTools.install`. */
     protected var touchlessEntries = TouchlessTools.Entries()
 
-    /** How long the last contact stayed down. Known at its lift, before the stroke it made is. */
-    protected var contactHeldMs = 0L
-        private set
-
     /** The contact took a floating bar down: it is spent on that and opens nothing ([PenDot]). */
     protected var contactClosedBar = false
         private set
@@ -543,7 +539,6 @@ abstract class PaperScreenActivity : AppCompatActivity() {
         val action = ev.actionMasked
         // Every pointer going down, not just the first: with a hand resting on the glass the pen
         // arrives as ACTION_POINTER_DOWN (the notebook's O2 finding).
-        if (action == MotionEvent.ACTION_UP) contactHeldMs = ev.eventTime - ev.downTime
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
             val bars = if (opened) floatingRects().size else 0
             dismissEraserBarOnContact(ev, ev.actionIndex)

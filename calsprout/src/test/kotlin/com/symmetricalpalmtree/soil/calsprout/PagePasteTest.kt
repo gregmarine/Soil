@@ -2,7 +2,6 @@ package com.symmetricalpalmtree.soil.calsprout
 
 import com.symmetricalpalmtree.gpaper.core.model.Stroke
 import com.symmetricalpalmtree.gpaper.core.model.StrokePoint
-import com.symmetricalpalmtree.soil.paper.core.CalendarTarget
 import com.symmetricalpalmtree.soil.seamkit.clip.InkClip
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -18,19 +17,17 @@ class PagePasteTest {
 
     private val ids = generateSequence(1) { it + 1 }.map { "page$it" }
 
-    private fun pasted(am: List<String>, pm: List<String>, half: Int) = PagePaste.strokes(day(am, pm), half).map { it.id }
+    private fun pasted(am: List<String>, pm: List<String>) = PagePaste.strokes(day(am, pm)).map { it.id }
 
-    @Test fun `afternoon ink pastes though the morning is empty`() {
-        assertEquals(listOf("p"), pasted(emptyList(), listOf("p"), CalendarTarget.HALF_PM))
-        assertEquals(listOf("p"), pasted(emptyList(), listOf("p"), CalendarTarget.HALF_AM))
+    @Test fun `the first page with ink pastes, an empty one before it passed over`() {
+        assertEquals(listOf("p"), pasted(emptyList(), listOf("p")))
     }
 
-    @Test fun `each half takes its own half's ink`() {
-        assertEquals(listOf("a"), pasted(listOf("a"), listOf("p"), CalendarTarget.HALF_AM))
-        assertEquals(listOf("p"), pasted(listOf("a"), listOf("p"), CalendarTarget.HALF_PM))
+    @Test fun `two pages with ink never land on one`() {
+        assertEquals(listOf("a", "b"), pasted(listOf("a", "b"), listOf("p")))
     }
 
-    @Test fun `a day with no ink pastes none`() {
-        assertEquals(emptyList<String>(), pasted(emptyList(), emptyList(), CalendarTarget.HALF_AM))
+    @Test fun `no ink pastes none`() {
+        assertEquals(emptyList<String>(), pasted(emptyList(), emptyList()))
     }
 }
