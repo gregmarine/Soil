@@ -677,7 +677,8 @@ merged with g-paper at 0.1.71:
 | 3 | The quick menu behind the seedling, on every device that is not a Supernote; the corner mark; no status bar; one hidden-toolbar state for every app | `shell.md` |
 | 4 | Sketch: its three pens painted by the engine as the dots the page keeps (Greg) | `sketchsprout.md` |
 
-The marker, on the branch `marker` of Soil and `marker-start` of g-paper (2026-12-31), g-paper 0.1.72:
+The marker, on the branch `marker` of Soil and `marker-start` of g-paper (2026-12-31), merged with g-paper at 0.1.72 after
+Greg's walk in Sketch on MINI (test 31):
 
 | Step | What | Document |
 |---|---|---|
