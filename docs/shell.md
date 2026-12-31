@@ -123,7 +123,7 @@ Supernote. A Supernote shows no seedling there and keeps its side menu.
 - In the Garden the seedling was already the button for the Garden itself. From the app drawer it
   still goes there; on the Garden it opens the menu.
 - A tap outside, or Back, closes it. Back from Settings goes to the Garden, as from the side menu.
-- The sketchbook does not have it yet (it does not run on the Penstar Mini yet).
+- The sketchbook has it like every paper screen (2026-12-31).
 - Nothing opens it from outside Sproutscape: no floating button and no edge gesture (Greg).
 
 ## No status bar, and one hidden state

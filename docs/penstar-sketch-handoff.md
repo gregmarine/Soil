@@ -1,5 +1,9 @@
 # Handoff: Sketch on the Penstar Mini
 
+> **Done, 2026-12-31.** Greg chose way C, for all three pens, and walked it (tests 14 to 23). What was
+> built is in `docs/sketchsprout.md`, "On the Penstar eNote Mini". The rest of this file is a record; never
+> resume from it.
+
 Written 2026-12-31 for a fresh session. Everything before Sketch is built, walked green by Greg and
 pushed. Sketch is the last app and nothing of it is started. This is a record and a starting
 point, not a granted plan: what is marked **proposed** or **not measured** is exactly that.

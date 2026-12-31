@@ -85,6 +85,11 @@ turned on. The Manta runs Sproutscape 1.0.0 with the migrated library; Notesprou
 installed beside it until Greg removes it. `docs/release-plan.md` is the record;
 `docs/design.md` §16 lists the steps.
 
+**The Penstar eNote Mini is built and walked, on the branch `penstar` here and in g-paper, not
+merged** (2026-12-29 to 2026-12-31): g-paper's Penstar engine, the five buttons, the quick menu,
+and every app on MINI, Sketch last. Before a merge Greg checks the fine pencil on the Nomad
+(shared code changed). `docs/design.md` §16 lists the steps.
+
 **Nothing further is granted.** Do not write a plan, open a branch or start anything, from the
 design or from `BACKLOG.md`, until Greg asks for it. When he does: a branch for the work, merged
 when he is happy with it, not before.
