@@ -26,7 +26,7 @@ import com.symmetricalpalmtree.soil.library.NewDocument
 import com.symmetricalpalmtree.soil.library.NewNotebookActivity
 import com.symmetricalpalmtree.soil.databinding.ActivityHomeBinding
 import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
-import com.symmetricalpalmtree.soil.paper.core.FingerTouch
+import com.symmetricalpalmtree.soil.paper.core.QuickMenu
 import com.symmetricalpalmtree.soil.paper.templates.TemplatePick
 import com.symmetricalpalmtree.soil.seam.Seam
 import com.symmetricalpalmtree.soil.templates.TemplatesActivity
@@ -110,10 +110,10 @@ class HomeActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    /** Home, from an app without the side menu: the Garden, not the drawer the app came from. */
+    /** Home on the quick menu: the Garden, not the drawer the app came from. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (FingerTouch.absent && ::binding.isInitialized) show(Showing.LIBRARY)
+        if (QuickMenu.offered && ::binding.isInitialized) show(Showing.LIBRARY)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -158,7 +158,11 @@ class HomeActivity : AppCompatActivity() {
         binding.appGrid.onPrevious = { grid.previous() }
         binding.appGrid.onNext = { grid.next() }
 
-        binding.btnLibrary.setOnClickListener { show(Showing.LIBRARY) }
+        // The seedling is already here: from the drawer it is the way back to the Garden, and on
+        // the Garden, where that has nothing to do, it opens the quick menu as it does everywhere.
+        binding.btnLibrary.setOnClickListener {
+            if (QuickMenu.offered && showing == Showing.LIBRARY) QuickMenu.open(this, Intent(Seam.ACTION_QUICK_MENU).setPackage(packageName)) else show(Showing.LIBRARY)
+        }
         binding.btnApps.setOnClickListener { show(Showing.APPS) }
         binding.btnHiddenApps.setOnClickListener { startActivity(Intent(this, HiddenAppsActivity::class.java)) }
         binding.btnNewNotebook.setOnClickListener { startActivity(NewNotebookActivity.intent(this, browser.folderId, IndexSchema.KIND_NOTEBOOK)) }
@@ -192,8 +196,8 @@ class HomeActivity : AppCompatActivity() {
                 }
                 launch {
                     SoilBarService.running.collect { on ->
-                        // Without finger touch there is no side menu to miss.
-                        binding.shellNote.visibility = if (on || FingerTouch.absent) View.GONE else View.VISIBLE
+                        // Where the quick menu is, there is no side menu to miss.
+                        binding.shellNote.visibility = if (on || QuickMenu.offered) View.GONE else View.VISIBLE
                     }
                 }
                 launch {

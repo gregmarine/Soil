@@ -12,7 +12,7 @@
          the mini toolbar's Pen / Lasso hints — the four screens say the same four words. -->
     <string name="collapsed_tools">Tools</string>
     <!-- The toolbar buttons and page rows of a device without finger touch (TouchlessTools). -->
-    <string name="cd_home">Home</string>
+    <string name="cd_quick_menu">Sproutscape menu</string>
     <string name="cd_undo">Undo</string>
     <string name="cd_redo">Redo</string>
     <string name="cd_page_menu">Page menu</string>

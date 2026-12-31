@@ -35,7 +35,6 @@ import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
 import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.Slog
-import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.seam.ISeamItem
 import com.symmetricalpalmtree.soil.seam.Seam
@@ -155,7 +154,7 @@ class DocumentActivity : AppCompatActivity() {
         TopGuard.applyInsetPadding(binding.root)
         prefs = DocsproutPrefs(this)
         binding.btnBack.setOnClickListener { finish() }
-        TouchlessTools.home(binding.btnBack.parent as android.widget.LinearLayout) { SoilHome.open(this, com.symmetricalpalmtree.soil.docsprout.BuildConfig.SOIL_PACKAGE); finish() }
+        TouchlessTools.menu(binding.btnBack.parent as android.widget.LinearLayout, this, Intent(Seam.ACTION_QUICK_MENU).setPackage(com.symmetricalpalmtree.soil.docsprout.BuildConfig.SOIL_PACKAGE))
         buildChrome()
         binding.editor.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit

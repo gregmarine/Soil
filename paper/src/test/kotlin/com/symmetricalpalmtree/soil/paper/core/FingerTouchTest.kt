@@ -16,6 +16,14 @@ class FingerTouchTest {
         assertFalse(FingerTouch.isAbsentOn(null, null))
     }
 
+    @Test fun `a Supernote keeps its side menu and everything else has the quick menu`() {
+        assertFalse(QuickMenu.isOfferedOn("Supernote"))
+        assertFalse(QuickMenu.isOfferedOn("SUPERNOTE"))
+        assertTrue(QuickMenu.isOfferedOn("HANVON"))
+        assertTrue(QuickMenu.isOfferedOn("ONYX"))
+        assertTrue(QuickMenu.isOfferedOn(null))
+    }
+
     @Test fun `each button has its own code and Back is not one of them`() {
         assertEquals(DeviceButton.PREVIOUS, DeviceButton.of(24))
         assertEquals(DeviceButton.NEXT, DeviceButton.of(25))

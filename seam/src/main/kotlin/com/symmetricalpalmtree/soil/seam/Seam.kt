@@ -236,6 +236,12 @@ object Seam {
      */
     const val ACTION_SCRATCH_PAD = "com.symmetricalpalmtree.soil.action.SCRATCH_PAD"
 
+    /**
+     * The action of Soil's quick menu: Home, the Scratch Pad, the Sprout apps and Settings as a
+     * popup over the app that starts it. For the devices without the Supernote's side menu.
+     */
+    const val ACTION_QUICK_MENU = "com.symmetricalpalmtree.soil.action.QUICK_MENU"
+
     /** Where ink sent to the pad lands: a new page after the current one, or the current page. */
     const val PAD_PLACEMENT_NEW_PAGE = 0
     const val PAD_PLACEMENT_CURRENT_PAGE = 1

@@ -105,6 +105,21 @@ What a third-party app does with the pen under the filter is its own affair.
 - The other installed apps are **not** listed. They are in the app drawer.
 - A tap outside the panel closes it. The panel has no title and no close button.
 
+## The quick menu, on every other device
+
+A Supernote has side bars to swipe; no other device does. There the same grid is a popup
+(`QuickMenuActivity`; Greg, 2026-12-31), opened by the **seedling** beside Back on every toolbar
+and on the collapsed toolbar. `QuickMenu.offered` decides: every device whose manufacturer is not
+Supernote. A Supernote shows no seedling there and keeps its side menu.
+
+- `MenuGrid` fills both menus, so they always hold the same things.
+- Soil draws it, over the app that asked: `Seam.ACTION_QUICK_MENU`, behind the seam permission.
+- In the Garden the seedling was already the button for the Garden itself. From the app drawer it
+  still goes there; on the Garden it opens the menu.
+- A tap outside, or Back, closes it. Back from Settings goes to the Garden, as from the side menu.
+- The sketchbook does not have it yet (it does not run on the Penstar Mini yet).
+- Nothing opens it from outside Sproutscape: no floating button and no edge gesture (Greg).
+
 ## What stays the firmware's
 
 - The refresh on a swipe up of the right bar, and its flash.
@@ -122,7 +137,8 @@ be that push, and Soil puts its home screen back.
 The home screen does not touch the bars or the firmware's menu. With the service off, Soil is an
 ordinary app beside the firmware's menu, and everything but the side menu works.
 
-While the service is off, the library view says "The side menu is off."
+While the service is off, the library view says "The side menu is off." On a device with the
+quick menu it says nothing.
 
 ## Risks
 

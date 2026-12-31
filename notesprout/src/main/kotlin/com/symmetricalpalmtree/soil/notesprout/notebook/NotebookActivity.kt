@@ -43,7 +43,6 @@ import com.symmetricalpalmtree.soil.notesprout.objects.TrailEntry
 import com.symmetricalpalmtree.soil.notesprout.objects.PageLabels
 import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
 import com.symmetricalpalmtree.soil.paper.core.FingerTouch
-import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.paper.templates.Bitmaps
 import com.symmetricalpalmtree.soil.paper.templates.PaperSource
 import com.symmetricalpalmtree.soil.paper.templates.TemplateFit
@@ -412,7 +411,8 @@ class NotebookActivity : InkScreenActivity<NotebookAction>(), NotesproutApp.Fron
         }
         touchlessEntries = TouchlessTools.install(
             binding.btnBack.parent as LinearLayout,
-            onHome = { exitHome { SoilHome.open(this, com.symmetricalpalmtree.soil.notesprout.BuildConfig.SOIL_PACKAGE) } },
+            from = this,
+            menu = android.content.Intent(Seam.ACTION_QUICK_MENU).setPackage(com.symmetricalpalmtree.soil.notesprout.BuildConfig.SOIL_PACKAGE),
             onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
             onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
             onPageMenu = { showPageSheet() },

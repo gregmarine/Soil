@@ -168,9 +168,9 @@ class StickyEditorActivity : InkScreenActivity<InkAction>(), NotesproutApp.Front
         )
         gestures = PageGestures(host = paper.asView(), isPenActive = { paper.isPenActive }, standDown = { selectionActive }, overChrome = { chrome.overChrome(it) }, listener = gestureListener)
         binding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> binding.root.post { pushExclusions() } }
-        // No Home here: a note leaves to its notebook, which has one.
+        // No quick menu here: a note leaves to its notebook, which has one.
         touchlessEntries = TouchlessTools.install(
-            binding.btnBack.parent as LinearLayout, onHome = null,
+            binding.btnBack.parent as LinearLayout, from = this, menu = null,
             onUndo = { gestureListener.onUndo() }, onRedo = { gestureListener.onRedo() }, onPageMenu = null,
         )
         // The longer row of tools reaches the centre: the title gives way to the far edge.

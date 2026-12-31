@@ -1,5 +1,7 @@
 package com.symmetricalpalmtree.soil.paper.chrome
 
+import android.app.Activity
+import android.content.Intent
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
@@ -8,10 +10,13 @@ import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.TooltipCompat
 import com.symmetricalpalmtree.soil.paper.R
 import com.symmetricalpalmtree.soil.paper.core.FingerTouch
+import com.symmetricalpalmtree.soil.paper.core.QuickMenu
 
 /**
- * The toolbar buttons that stand for finger gestures on a device without finger touch (Greg,
- * 2026-12-29): Home beside Back, then Undo, Redo and the page menu after the tools. Built in code,
+ * The toolbar buttons only some devices take. The seedling beside Back opens the quick menu
+ * wherever there is no side menu ([QuickMenu]; Greg, 2026-12-31). Undo, Redo and the page menu,
+ * after the tools, stand for finger gestures on a device without finger touch ([FingerTouch];
+ * Greg, 2026-12-29). Built in code,
  * so a bar's layout is the same file on every device and nothing hidden sits in it on the others.
  */
 object TouchlessTools {
@@ -34,28 +39,28 @@ object TouchlessTools {
         }
     }
 
-    /** Home alone, right after Back: what a screen with no paper takes. */
-    fun home(group: LinearLayout, onHome: () -> Unit) {
-        if (FingerTouch.absent) button(group, 1, R.drawable.ic_home, R.string.cd_home, onHome)
-    }
+    /** The seedling alone, right after Back: what a screen with no paper takes. */
+    fun menu(group: LinearLayout, from: Activity, menu: Intent): AppCompatImageButton? =
+        if (QuickMenu.offered) button(group, 1, R.drawable.ic_seedling, R.string.cd_quick_menu) { QuickMenu.open(from, menu) } else null
 
     /**
-     * Every button a paper screen takes, into the [group] that starts with Back. Null for what the
-     * screen does not have. Answers the same buttons as entries for the collapsed toolbar.
+     * Every button a paper screen takes, into the [group] that starts with Back. [menu] is null for a
+     * screen without the menu, and [onPageMenu] for one without a page menu. Answers the same buttons as entries for the collapsed toolbar.
      */
     fun install(
         group: LinearLayout,
-        onHome: (() -> Unit)?,
+        from: Activity,
+        menu: Intent?,
         onUndo: () -> Unit,
         onRedo: () -> Unit,
         onPageMenu: (() -> Unit)?,
     ): List<CollapsedChrome.Entry> {
-        if (!FingerTouch.absent) return emptyList()
         val entries = ArrayList<CollapsedChrome.Entry>()
+        if (menu != null) menu(group, from, menu)?.let { entries += CollapsedChrome.Entry.mirroring(R.drawable.ic_seedling, it) }
+        if (!FingerTouch.absent) return entries
         fun add(index: Int, icon: Int, hint: Int, onClick: () -> Unit) {
             entries += CollapsedChrome.Entry.mirroring(icon, button(group, index, icon, hint, onClick))
         }
-        if (onHome != null) add(1, R.drawable.ic_home, R.string.cd_home, onHome)
         add(group.childCount, R.drawable.ic_arrow_back_up, R.string.cd_undo, onUndo)
         add(group.childCount, R.drawable.ic_arrow_forward_up, R.string.cd_redo, onRedo)
         if (onPageMenu != null) add(group.childCount, R.drawable.ic_dots, R.string.cd_page_menu, onPageMenu)

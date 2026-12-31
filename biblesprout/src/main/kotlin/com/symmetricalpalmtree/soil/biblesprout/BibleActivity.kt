@@ -30,7 +30,6 @@ import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.ListSwipe
 import com.symmetricalpalmtree.soil.paper.core.Slog
-import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.seam.BibleAddress
 import com.symmetricalpalmtree.soil.seam.ISeamStore
@@ -191,7 +190,7 @@ class BibleActivity : AppCompatActivity() {
         binding.title.setText(R.string.bible_title)
         binding.btnBack.setOnClickListener { finish() }
         binding.btnBack.setOnLongClickListener { hint(R.string.cd_bible_back) }
-        TouchlessTools.home(binding.startGroup) { SoilHome.open(this, BuildConfig.SOIL_PACKAGE); finish() }
+        TouchlessTools.menu(binding.startGroup, this, Intent(Seam.ACTION_QUICK_MENU).setPackage(BuildConfig.SOIL_PACKAGE))
         // Two doors to the same panel: the button, and the title that names where you are.
         binding.btnContents.setOnClickListener { openContents() }
         binding.btnContents.setOnLongClickListener { hint(R.string.cd_bible_contents) }

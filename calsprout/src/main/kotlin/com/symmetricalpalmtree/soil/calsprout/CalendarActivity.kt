@@ -34,7 +34,6 @@ import com.symmetricalpalmtree.soil.paper.core.CalendarTarget
 import com.symmetricalpalmtree.soil.paper.core.Dialogs
 import com.symmetricalpalmtree.soil.paper.core.Immersive
 import com.symmetricalpalmtree.soil.paper.core.Slog
-import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.paper.core.TopGuard
 import com.symmetricalpalmtree.soil.paper.ink.InkAction
 import com.symmetricalpalmtree.soil.paper.ink.InkPage
@@ -357,7 +356,8 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
         // uncovers what is already drawn there.
         touchlessEntries = TouchlessTools.install(
             binding.btnBack.parent as LinearLayout,
-            onHome = { exitHome { SoilHome.open(this, BuildConfig.SOIL_PACKAGE) } },
+            from = this,
+            menu = Intent(Seam.ACTION_QUICK_MENU).setPackage(BuildConfig.SOIL_PACKAGE),
             onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
             onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
             onPageMenu = { showPageSheet() },

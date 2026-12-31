@@ -210,6 +210,20 @@
             </intent-filter>
         </activity>
 
+        <!-- The quick menu: the side menu's grid as a popup, over the app whose seedling opened it. -->
+        <activity
+            android:name=".shell.QuickMenuActivity"
+            android:exported="true"
+            android:permission="${applicationId}.permission.SEAM"
+            android:theme="@style/Theme.Soil.Translucent"
+            android:excludeFromRecents="true"
+            android:noHistory="true">
+            <intent-filter>
+                <action android:name="com.symmetricalpalmtree.soil.action.QUICK_MENU" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- A file from outside the library for a Sprout app: this device's picker or the cloud
              browser, the bytes landed in Soil's cache and answered as a Uri of the provider below. -->
         <activity

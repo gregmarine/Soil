@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The quick menu: the side menu's grid as a popup in the middle of the glass, over the screen it
+     was opened from. The rest is a clear scrim that closes it on a tap. The grid is built in code
+     (MenuGrid); Settings is an icon alone in the bottom corner, as on the side menu. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <View
+        android:id="@+id/scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent" />
+
+    <LinearLayout
+        android:layout_width="@dimen/menu_width"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="vertical"
+        android:background="@drawable/shape_dialog_bordered"
+        android:clickable="true"
+        android:padding="8dp">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never">
+
+            <LinearLayout
+                android:id="@+id/rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <androidx.appcompat.widget.AppCompatImageButton
+            android:id="@+id/btnSettings"
+            style="@style/Widget.Soil.ToolbarButton"
+            android:layout_gravity="end"
+            android:src="@drawable/ic_settings"
+            android:contentDescription="@string/settings_title" />
+    </LinearLayout>
+</FrameLayout>

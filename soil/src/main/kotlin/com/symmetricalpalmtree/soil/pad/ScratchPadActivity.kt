@@ -3,7 +3,6 @@ package com.symmetricalpalmtree.soil.pad
 import com.symmetricalpalmtree.soil.paper.chrome.PenIdle
 import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
 import com.symmetricalpalmtree.soil.paper.core.FingerTouch
-import com.symmetricalpalmtree.soil.paper.core.SoilHome
 import com.symmetricalpalmtree.soil.seamkit.clip.InkClip
 import com.symmetricalpalmtree.soil.seamkit.clip.ClipEnvelope
 import com.symmetricalpalmtree.soil.seam.SeamClip
@@ -305,7 +304,8 @@ class ScratchPadActivity : InkScreenActivity<ScratchAction>() {
         // Both bars hide and show together on a finger double-tap, opening as they were left.
         touchlessEntries = TouchlessTools.install(
             binding.btnBack.parent as LinearLayout,
-            onHome = { exitHome { SoilHome.open(this, packageName) } },
+            from = this,
+            menu = android.content.Intent(Seam.ACTION_QUICK_MENU).setPackage(packageName),
             onUndo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onUndo() },
             onRedo = { PenIdle.releaseRenderIfIdle(paper); gestureListener.onRedo() },
             onPageMenu = { showPageSheet() },

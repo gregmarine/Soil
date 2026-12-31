@@ -116,8 +116,8 @@ abstract class PaperScreenActivity : AppCompatActivity() {
     /** The Contents button. Only a notebook has a Contents so far. */
     protected open fun onContentsButton() {}
 
-    /** The collapsed toolbar's share of the touchless buttons: set by the screen before
-     *  [initChrome], from `TouchlessTools.install`. Empty where a finger works. */
+    /** The collapsed toolbar's share of the buttons only some devices take: set by the screen before
+     *  [initChrome], from `TouchlessTools.install`. */
     protected var touchlessEntries: List<CollapsedChrome.Entry> = emptyList()
 
     private var problemShowing = false
