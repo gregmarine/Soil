@@ -87,8 +87,8 @@ installed beside it until Greg removes it. `docs/release-plan.md` is the record;
 
 **The Penstar eNote Mini is built and walked, on the branch `penstar` here and in g-paper, not
 merged** (2026-12-29 to 2026-12-31): g-paper's Penstar engine, the five buttons, the quick menu,
-and every app on MINI, Sketch last. Before a merge Greg checks the fine pencil on the Nomad
-(shared code changed). `docs/design.md` §16 lists the steps.
+and every app on MINI, Sketch last; the fine pencil, whose shared code changed, checked on the
+Nomad too. The merge is Greg's call. `docs/design.md` §16 lists the steps.
 
 **Nothing further is granted.** Do not write a plan, open a branch or start anything, from the
 design or from `BACKLOG.md`, until Greg asks for it. When he does: a branch for the work, merged

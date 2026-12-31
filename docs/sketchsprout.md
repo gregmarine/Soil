@@ -262,5 +262,5 @@ at the pause; drawing in the app's window lagged too far to use.
 - Left as they are until Greg sketches in earnest: the marker's start shifts a little in its first
   1.5 mm, and there is a slight change at the lift, mostly with the marker.
 - A fine pencil keeps the start of a small letter: g-paper's landing trim now scales with the
-  lead. **That is shared code, so it changes the Supernote's pencil too, and it has not been
-  tried there yet.**
+  lead. That is shared code, so it changes the Supernote's pencil too; Greg tried it on the
+  Nomad in g-paper's demo (test 24, 2026-12-31): letters whole, clean starts, the pencil as before.
