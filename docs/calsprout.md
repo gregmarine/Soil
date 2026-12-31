@@ -100,11 +100,14 @@ Copy and paste, never Send (Greg, 2026-10-05), in the notebook's shape exactly (
   page row at the page's size, the stroke rows, and a `template` row carrying the grid rendered
   alone (no ring, no marks) as a picture under the image token, so a notebook reuses the row by
   bytes and the same month twice mints one. **Copy page takes the page on
-  the glass and nothing else: of a Day, the half showing** (Greg, 2026-12-31; both halves as two
-  pages before). A notebook's page sheet pastes it before or after the page showing, on its own
-  paper, one undo step; the Scratch Pad pastes a page as a new page after the current one; the
-  calendar's own Paste page lays a copied page's ink on the showing page at its own coordinates,
-  since it has no page to insert (`PagePaste`: the first copied page with ink).
+  the glass; Copy full day, on a Day's sheet, takes both halves, AM then PM, as two pages**
+  (Greg, 2026-12-31). A paste goes by how many pages were copied. A notebook pastes them before
+  or after the page showing, each on its own paper; the Scratch Pad as new pages after the
+  current one, landing on the first (`ScratchDocument.receivePages`); the calendar, which has no
+  page to insert, lays one page's ink on the page showing, and a full day's on both halves of the
+  day showing (`CalendarDocument.pasteDay`; the half behind is written through a document of its
+  own, so the page on the glass never moves). A full day on a month or a week lays the first half
+  that has ink. Each is one undo step.
 
 ## Export
 
@@ -135,7 +138,7 @@ skipped (Greg, 2026-10-06), its checks are in the commit.
 ## Decisions (Greg, 2026-10-05 and 2026-10-06)
 
 - All four parts of SN's calendar come across: pages, events, ink across, export.
-- Ink across is copy and paste, never Send. A Day copied both halves as two pages until 2026-12-31; now the half showing.
+- Ink across is copy and paste, never Send. A Day copied both halves as two pages until 2026-12-31; now Copy page takes the half showing and Copy full day both.
 - A calendar day is a link target, from a notebook and a document; the calendar lists what links
   to it.
 - Events exactly as SN built them.

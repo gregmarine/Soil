@@ -1,5 +1,7 @@
 package com.symmetricalpalmtree.soil.calsprout
 
+import kotlinx.coroutines.NonCancellable
+import com.symmetricalpalmtree.soil.paper.ink.InkPlacement
 import com.symmetricalpalmtree.gpaper.core.model.Stroke
 import com.symmetricalpalmtree.soil.paper.core.CalendarTarget
 import com.symmetricalpalmtree.soil.paper.core.Slog
@@ -281,6 +283,42 @@ class CalendarDocument(
         return InkAction.Pasted(pageId, strokes, orders)
     }
 
+    /**
+     * A copied full day onto the day showing, each half's ink on its own half at its own
+     * coordinates. One undo step. The half behind is written through a document of its own
+     * ([otherHalf]), so the page on the glass never changes under the pen; it goes first, and is
+     * taken back if the showing half then fails. Null for a day with no ink, or no day showing.
+     */
+    suspend fun pasteDay(am: List<Stroke>, pm: List<Stroke>): InkAction.PastedDay? {
+        if (target.kind != CalendarTarget.KIND_DAY || (am.isEmpty() && pm.isEmpty())) return null
+        val showsAm = target.half == CalendarTarget.HALF_AM
+        val side = otherHalf(target)
+        val behind = side.place(if (showsAm) pm else am)
+        val other = side.paste(behind) ?: InkAction.Pasted(side.pageId, emptyList(), emptyList())
+        targetsByPage[side.pageId] = side.target
+        try {
+            val here = paste(place(if (showsAm) am else pm)) ?: InkAction.Pasted(pageId, emptyList(), emptyList())
+            return InkAction.PastedDay(here, other)
+        } catch (t: Throwable) {
+            withContext(NonCancellable) { runCatching { side.revert(other) } }
+            throw t
+        }
+    }
+
+    /** The half of the showing day that is behind it, as stored: what Copy full day reads. */
+    suspend fun inkBehind(): List<Pair<Long, Stroke>> = otherHalf(target).captureInk()
+
+    /** The other half of [t]'s day, open in a document of its own: no paper, no bookmark, no marks. */
+    private suspend fun otherHalf(t: CalendarTarget): CalendarDocument {
+        val half = if (t.half == CalendarTarget.HALF_AM) CalendarTarget.HALF_PM else CalendarTarget.HALF_AM
+        return CalendarDocument(store, MarkSource { _, _ -> emptyMap() }, writesBookmark = false, reacquire = reacquire, surfaceSize = surfaceSize)
+            .also { it.show(CalendarTarget.of(CalendarTarget.KIND_DAY, t.localDate, half)) }
+    }
+
+    /** [strokes] under fresh ids, where they were, kept on this page. */
+    private fun place(strokes: List<Stroke>): List<Stroke> =
+        InkPlacement.atSource(strokes, pageWidth, pageHeight) { CalendarStore.newId() }
+
     // ── Saving ───────────────────────────────────────────────────────────────
 
     /**
@@ -339,6 +377,7 @@ class CalendarDocument(
      */
     suspend fun revert(a: InkAction): Boolean {
         if (!landOn(a.pageId)) return false
+        if (a is InkAction.PastedDay) otherHalf(target).run { ink.revert(a.other); flushUntilClean() }
         ink.revert(a)
         flushUntilClean()
         return true
@@ -347,6 +386,7 @@ class CalendarDocument(
     /** Re-apply [a] — [revert]'s mirror. */
     suspend fun reapply(a: InkAction): Boolean {
         if (!landOn(a.pageId)) return false
+        if (a is InkAction.PastedDay) otherHalf(target).run { ink.reapply(a.other); flushUntilClean() }
         ink.reapply(a)
         flushUntilClean()
         return true

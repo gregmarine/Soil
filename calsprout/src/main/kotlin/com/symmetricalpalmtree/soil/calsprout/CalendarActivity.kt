@@ -93,7 +93,7 @@ import kotlin.coroutines.resume
  * does ([InkClip.envelopeOf]); while the lasso is armed and ink is on the clipboard, **a stylus
  * tap on bare paper pastes it centred on the tap** (the notebook's tap-to-place), selected; the
  * [LassoPopup] under a re-tap holds Paste at the source coordinates and Clear. A finger long-press
- * raises the page sheet: Copy page writes the page showing — of a Day, the half showing — as a notebook page clip
+ * raises the page sheet: Copy page writes the page showing, and Copy full day a Day's two halves, as a notebook page clip
  * papered with the grid ([InkClip.pageEnvelopeOf]), which the notebook's page sheet pastes before
  * or after; Paste page lands a copied page's ink on the showing page at its own coordinates;
  * Export… opens Soil's export screen on the period showing ([RenderKey], [RenderService]).
@@ -709,6 +709,9 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
         val sheet = ActionSheetDialog(this)
             .title(getString(R.string.calendar_page_sheet_title))
             .addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_copy, getString(R.string.calendar_copy_page)) { runPageOp { copyPage() } }
+        if (document?.target?.kind == CalendarTarget.KIND_DAY) {
+            sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_calendar_day, getString(R.string.calendar_copy_day)) { runPageOp { copyPage(fullDay = true) } }
+        }
         // Absent, never disabled, while the clipboard holds no page.
         if (clipKind == ClipEnvelope.KIND_PAGE) {
             sheet.addAction(com.symmetricalpalmtree.soil.paper.R.drawable.ic_clipboard, getString(R.string.calendar_paste_page)) { runPageOp { pastePage() } }
@@ -820,21 +823,27 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
     }
 
     /**
-     * Copy page: the page on the glass and nothing else — of a Day, the half showing (Greg, 2026-12-31; both halves before) — as a notebook page clip
-     * papered with its grid. The showing page is flushed first; the other half is read as stored.
+     * Copy page: the page on the glass and nothing else. [fullDay] is Copy full day, a Day's two
+     * halves, AM then PM (Greg, 2026-12-31). Either way a notebook page clip papered with its
+     * grid, and a paste goes by how many pages it holds. The showing page is flushed first.
      * The grid is rendered alone (no ring, no marks): paper, not a snapshot of today.
      */
-    private suspend fun copyPage() {
+    private suspend fun copyPage(fullDay: Boolean = false) {
         val doc = document ?: return
         val t = doc.target
         val ink = doc.captureInk()
         val w = doc.pageWidth
         val h = doc.pageHeight
-        // The grid is a page-sized bitmap encoded to WEBP, and the envelope is every stroke
+        val day = fullDay && t.kind == CalendarTarget.KIND_DAY
+        val halves = if (!day) listOf(t to ink) else {
+            val behind = CalendarTarget.of(CalendarTarget.KIND_DAY, t.localDate, if (t.half == CalendarTarget.HALF_AM) CalendarTarget.HALF_PM else CalendarTarget.HALF_AM)
+            listOf(t to ink, behind to doc.inkBehind()).sortedBy { it.first.half }
+        }
+        // A grid is a page-sized bitmap encoded to WEBP, and the envelope is every stroke
         // encoded: none of it on Main.
         val now = System.currentTimeMillis()
         val (pages, envelope, bytes) = withContext(Dispatchers.Default) {
-            val pages = listOf(InkClip.PageInk(w, h, gridBytes(t), ink))
+            val pages = halves.map { (target, strokes) -> InkClip.PageInk(w, h, gridBytes(target), strokes) }
             val envelope = InkClip.pageEnvelopeOf(pages, now) { CalendarStore.newId() }
             val strokes = pages.flatMap { p -> p.strokes.map { it.second } }
             val bytes = if (envelope != null && InkWire.withinLimits(strokes)) ClipEnvelope.encode(envelope) else null
@@ -922,7 +931,23 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
             Dialogs.problem(this, R.string.calendar_paste_page_failed_title, R.string.calendar_paste_page_failed_body)
             return
         }
-        land(PagePaste.strokes(env), null, null)
+        val day = PagePaste.day(env)
+        if (day != null && document?.target?.kind == CalendarTarget.KIND_DAY) landDay(day) else land(PagePaste.strokes(env), null, null)
+    }
+
+    /** A copied full day onto the day showing. The toast says so: half of it is not on the glass. */
+    private suspend fun landDay(day: PagePaste.Day) {
+        val doc = document ?: return
+        val action = doc.pasteDay(day.am, day.pm)
+        if (action == null) {
+            Dialogs.problem(this, R.string.calendar_paste_failed_title, R.string.calendar_paste_empty_body)
+            return
+        }
+        record(action)
+        showPage(firstLoad = false)
+        landSelected(action.here.strokes)
+        Slog.d(TAG) { "pasted a day: ${action.here.strokes.size} strokes here, ${action.other.strokes.size} on the other half" }
+        Toast.makeText(this, R.string.calendar_pasted_day_toast, Toast.LENGTH_SHORT).show()
     }
 
     private suspend fun land(strokes: List<Stroke>, tapX: Float?, tapY: Float?) {

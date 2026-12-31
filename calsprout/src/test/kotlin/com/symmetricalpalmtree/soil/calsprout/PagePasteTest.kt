@@ -30,4 +30,16 @@ class PagePasteTest {
     @Test fun `no ink pastes none`() {
         assertEquals(emptyList<String>(), pasted(emptyList(), emptyList()))
     }
+
+    @Test fun `a full day is read as its halves, a blank one kept blank`() {
+        val day = PagePaste.day(day(emptyList(), listOf("p")))!!
+        assertEquals(emptyList<String>(), day.am.map { it.id })
+        assertEquals(listOf("p"), day.pm.map { it.id })
+    }
+
+    @Test fun `one page is no day`() {
+        val one = InkClip.pageEnvelopeOf(listOf(InkClip.PageInk(100f, 200f, null, listOf(0L to stroke("a")))), now = 1L, newId = ids.iterator()::next)!!
+        assertEquals(null, PagePaste.day(one))
+        assertEquals(listOf("a"), PagePaste.strokes(one).map { it.id })
+    }
 }

@@ -1,5 +1,6 @@
 package com.symmetricalpalmtree.soil.pad
 
+import kotlinx.coroutines.NonCancellable
 import com.symmetricalpalmtree.gpaper.core.model.Stroke
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import com.symmetricalpalmtree.soil.paper.store.Statement
@@ -165,6 +166,27 @@ class ScratchDocument(
         return ScratchAction.Ink(InkAction.Pasted(pageId, bundle.strokes, orders))
     }
 
+    /**
+     * Copied pages after the current one, in order, landing on the first: one undo step. Each goes
+     * in right after the page the pad is on now, so the last is placed first. All or none: what
+     * was placed is taken back if a later one fails.
+     */
+    suspend fun receivePages(bundles: List<InkWire.Bundle>): ScratchAction {
+        require(bundles.isNotEmpty()) { "no pages" }
+        val from = pageId
+        val steps = ArrayList<ScratchAction.Page>(bundles.size)
+        try {
+            for (bundle in bundles.asReversed()) {
+                goTo(from)
+                steps += receive(bundle, newPage = true) as ScratchAction.Page
+            }
+        } catch (t: Throwable) {
+            withContext(NonCancellable) { runCatching { revert(ScratchAction.Pages(steps)) } }
+            throw t
+        }
+        return steps.singleOrNull() ?: ScratchAction.Pages(steps)
+    }
+
     // ── Mutations (Main, synchronous) ────────────────────────────────────────
 
     /** Take one committed stroke, at the end of the page's writing order. */
@@ -227,6 +249,7 @@ class ScratchDocument(
                 flushUntilClean()
             }
             is ScratchAction.Page -> replayPages(a.before, a.beforeCurrent, a.pageId, a.ink)
+            is ScratchAction.Pages -> a.steps.asReversed().forEach { revert(it) }
         }
     }
 
@@ -242,6 +265,7 @@ class ScratchDocument(
             // blank) and for a delete (there is nothing to keep), and the arrived ink for a received
             // new page. The `before`/`after` id lists are what tell the three apart.
             is ScratchAction.Page -> replayPages(a.after, a.afterCurrent, a.pageId, a.afterInk)
+            is ScratchAction.Pages -> a.steps.forEach { reapply(it) }
         }
     }
 

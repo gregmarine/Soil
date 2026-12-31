@@ -4,6 +4,7 @@ import com.symmetricalpalmtree.gpaper.core.model.Stroke
 import com.symmetricalpalmtree.gpaper.core.model.StrokePoint
 import com.symmetricalpalmtree.soil.paper.store.Cell
 import com.symmetricalpalmtree.soil.paper.store.Statement
+import com.symmetricalpalmtree.soil.paper.ink.InkWire
 import com.symmetricalpalmtree.soil.paper.ink.InkAction
 import com.symmetricalpalmtree.soil.paper.ink.PageInk
 import com.symmetricalpalmtree.soil.paper.ink.StoreUnavailable
@@ -460,5 +461,26 @@ class ScratchDocumentTest {
         val doc = docOver(fake)
         val thrown = runCatching { runBlocking { doc.load() } }.exceptionOrNull()
         assertTrue("was $thrown", thrown is StoreUnavailable)
+    }
+
+    @Test
+    fun aCopiedDayLandsAsTwoPagesInOrder_andUndoesAsOneStep() = runBlocking {
+        val fake = FakeScratchStore()
+        val doc = loaded(fake)
+        val bundles = listOf("am", "pm").map { InkWire.Bundle(800f, 1000f, listOf(stroke(it))) }
+        val action = doc.receivePages(bundles) as ScratchAction.Pages
+        assertEquals(3, doc.pageCount)
+        assertEquals("p1", doc.pageIds.first())
+        // PM went in first, AM between: the pad is on AM, PM right after it.
+        val (pm, am) = action.steps.map { it.pageId }
+        assertEquals(listOf("p1", am, pm), doc.pageIds)
+        assertEquals(am, doc.pageId)
+        assertEquals(listOf("pm", "am"), puts(fake).map { text(it.args[0]) })
+        doc.revert(action)
+        assertEquals(listOf("p1"), doc.pageIds)
+        assertEquals("p1", doc.pageId)
+        doc.reapply(action)
+        assertEquals(listOf("p1", am, pm), doc.pageIds)
+        assertEquals(am, doc.pageId)
     }
 }

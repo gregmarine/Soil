@@ -26,6 +26,8 @@
 
     <!-- The page sheet, on a long-press: Copy page, Paste page, and Export… (phase 7). The lasso's popup holds the strokes' Paste. -->
     <string name="calendar_copy_page">Copy page</string>
+    <string name="calendar_copy_day">Copy full day</string>
+    <string name="calendar_pasted_day_toast">Pasted on both AM and PM</string>
     <string name="calendar_paste">Paste</string>
     <string name="calendar_export_action">Export…</string>
 

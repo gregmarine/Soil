@@ -5,16 +5,20 @@ import com.symmetricalpalmtree.soil.seamkit.clip.ClipEnvelope
 import com.symmetricalpalmtree.soil.seamkit.clip.InkClip
 
 /**
- * Which ink Paste page lays on the showing calendar page: the first copied page that has any.
- * Pure, JVM-tested. A copy is one page; a Day copied by 1.0.0 is two, AM then PM, and taking
- * AM's alone said "no ink" for a day written on in the afternoon (Greg, 2026-12-31).
+ * What Paste page lays on the calendar, by what was copied (Greg, 2026-12-31): one page's ink on
+ * the page showing; a full day's on both halves of the day showing. Pure, JVM-tested.
  */
 object PagePaste {
 
-    fun strokes(env: ClipEnvelope): List<Stroke> {
-        val all = InkClip.strokesOf(env)
-        val pageOf = env.rows.associate { it.id to it.parentId }
-        val first = all.firstOrNull() ?: return emptyList()
-        return all.filter { pageOf[it.id] == pageOf[first.id] }
-    }
+    /** A copied full day: each half's ink. */
+    class Day(val am: List<Stroke>, val pm: List<Stroke>)
+
+    /** The full day in [env], or null when it holds one page. */
+    fun day(env: ClipEnvelope): Day? =
+        InkClip.pagesOf(env).takeIf { it.size == 2 }?.let { (am, pm) -> Day(am.strokes, pm.strokes) }
+
+    /** The ink for a page that takes one: the first copied page that has any. A full day pasted on
+     *  a month or a week is this; two pages' ink never lands on one. */
+    fun strokes(env: ClipEnvelope): List<Stroke> =
+        InkClip.pagesOf(env).firstOrNull { it.strokes.isNotEmpty() }?.strokes.orEmpty()
 }
