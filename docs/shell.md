@@ -113,6 +113,9 @@ and on the collapsed toolbar. `QuickMenu.offered` decides: every device whose ma
 Supernote. A Supernote shows no seedling there and keeps its side menu.
 
 - `MenuGrid` fills both menus, so they always hold the same things.
+  The popup's two columns are sized by their widest names (`MenuColumns`), so the paper beside
+  the names is the same on both sides; the side menu keeps its halves.
+- On the collapsed toolbar it stands right under Back, as on the bar.
 - Soil draws it, over the app that asked: `Seam.ACTION_QUICK_MENU`, behind the seam permission.
 - In the Garden the seedling was already the button for the Garden itself. From the app drawer it
   still goes there; on the Garden it opens the menu.

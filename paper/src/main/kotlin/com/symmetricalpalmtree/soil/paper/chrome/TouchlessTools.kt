@@ -21,6 +21,13 @@ import com.symmetricalpalmtree.soil.paper.core.QuickMenu
  */
 object TouchlessTools {
 
+    /** The same buttons for the collapsed toolbar: [leading] stands right under Back, as on the
+     *  bar (Greg, 2026-12-31), and [after] follows the tools. */
+    class Entries(
+        val leading: List<CollapsedChrome.Entry> = emptyList(),
+        val after: List<CollapsedChrome.Entry> = emptyList(),
+    )
+
     /** One toolbar button at [index] of [group], in the look of the layout's own. */
     fun button(group: LinearLayout, index: Int, @DrawableRes icon: Int, @StringRes hint: Int, onClick: () -> Unit): AppCompatImageButton {
         val ctx = group.context
@@ -54,16 +61,17 @@ object TouchlessTools {
         onUndo: () -> Unit,
         onRedo: () -> Unit,
         onPageMenu: (() -> Unit)?,
-    ): List<CollapsedChrome.Entry> {
+    ): Entries {
+        val seedling = if (menu != null) menu(group, from, menu)?.let { CollapsedChrome.Entry.mirroring(R.drawable.ic_seedling, it) } else null
+        val leading = listOfNotNull(seedling)
+        if (!FingerTouch.absent) return Entries(leading)
         val entries = ArrayList<CollapsedChrome.Entry>()
-        if (menu != null) menu(group, from, menu)?.let { entries += CollapsedChrome.Entry.mirroring(R.drawable.ic_seedling, it) }
-        if (!FingerTouch.absent) return entries
         fun add(index: Int, icon: Int, hint: Int, onClick: () -> Unit) {
             entries += CollapsedChrome.Entry.mirroring(icon, button(group, index, icon, hint, onClick))
         }
         add(group.childCount, R.drawable.ic_arrow_back_up, R.string.cd_undo, onUndo)
         add(group.childCount, R.drawable.ic_arrow_forward_up, R.string.cd_redo, onRedo)
         if (onPageMenu != null) add(group.childCount, R.drawable.ic_dots, R.string.cd_page_menu, onPageMenu)
-        return entries
+        return Entries(leading, entries)
     }
 }

@@ -23,6 +23,7 @@ import com.symmetricalpalmtree.soil.paper.chrome.CollapsedTools
 import com.symmetricalpalmtree.soil.paper.chrome.EraserBar
 import com.symmetricalpalmtree.soil.paper.chrome.PageGestures
 import com.symmetricalpalmtree.soil.paper.chrome.PaperChrome
+import com.symmetricalpalmtree.soil.paper.chrome.TouchlessTools
 import com.symmetricalpalmtree.soil.paper.chrome.PaperToolbar
 import com.symmetricalpalmtree.soil.paper.chrome.PenIdle
 import com.symmetricalpalmtree.soil.paper.chrome.SharedChrome
@@ -118,7 +119,7 @@ abstract class PaperScreenActivity : AppCompatActivity() {
 
     /** The collapsed toolbar's share of the buttons only some devices take: set by the screen before
      *  [initChrome], from `TouchlessTools.install`. */
-    protected var touchlessEntries: List<CollapsedChrome.Entry> = emptyList()
+    protected var touchlessEntries = TouchlessTools.Entries()
 
     private var problemShowing = false
 
@@ -459,8 +460,8 @@ abstract class PaperScreenActivity : AppCompatActivity() {
             bandBottom = { chromeBand()?.last },
             canOpen = { opened && !closing },
             // Back at the top of the column (Greg, 2026-10-10), wherever a screen listed it.
-            leading = listOfNotNull(backEntry()),
-            overflow = touchlessEntries + collapsedOverflow().filter { it.mirrors !== backButtonView },
+            leading = listOfNotNull(backEntry()) + touchlessEntries.leading,
+            overflow = touchlessEntries.after + collapsedOverflow().filter { it.mirrors !== backButtonView },
             // The eraser's own sub-bar is the one other thing that could be up: it belongs to the
             // bar's eraser button, which is not on the glass while the rows are.
             onOpen = { hideFloatingBars() },

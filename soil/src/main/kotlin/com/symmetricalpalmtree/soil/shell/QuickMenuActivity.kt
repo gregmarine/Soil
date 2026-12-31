@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.symmetricalpalmtree.soil.R
 import com.symmetricalpalmtree.soil.databinding.ActivityQuickMenuBinding
 import com.symmetricalpalmtree.soil.library.ItemApps
 import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
@@ -25,7 +26,10 @@ class QuickMenuActivity : AppCompatActivity() {
             // Filled before it is on the window: nothing is built after the first frame.
             val b = ActivityQuickMenuBinding.inflate(layoutInflater)
             b.scrim.setOnClickListener { close() }
-            MenuGrid(applicationContext, this@QuickMenuActivity, ::close).fill(b.rows, b.btnSettings, apps)
+            MenuGrid(applicationContext, this@QuickMenuActivity, ::close).fill(
+                b.rows, b.btnSettings, apps,
+                width = resources.getDimensionPixelSize(R.dimen.menu_width) - b.panel.paddingLeft - b.panel.paddingRight,
+            )
             setContentView(b.root)
         }
     }
