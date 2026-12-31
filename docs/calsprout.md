@@ -103,7 +103,9 @@ Copy and paste, never Send (Greg, 2026-10-05), in the notebook's shape exactly (
   pages.** A notebook's page sheet pastes them before or after the page showing, every page in
   order, on its own paper, one undo step; the Scratch Pad pastes a page as a new page after
   the current one; the calendar's own Paste page lays a copied page's ink on the showing page
-  at its own coordinates, since it has no page to insert.
+  at its own coordinates, since it has no page to insert. Of a copied Day's two pages the showing
+  half takes its own half's ink, or the first half that has any (`PagePaste`, 2026-12-31; before,
+  always AM's, so a day written on in the afternoon pasted as "no ink").
 
 ## Export
 

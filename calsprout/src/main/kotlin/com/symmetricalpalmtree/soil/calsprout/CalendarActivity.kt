@@ -910,7 +910,7 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
     /**
      * The page sheet's Paste page: a copied page's ink onto the showing page **at its own
      * coordinates** — the calendar has no page to insert, so the page's layout is what carries
-     * over (a notebook page's, a pad page's, another calendar page's; of a Day's two, the first).
+     * over (a notebook page's, a pad page's, another calendar page's; of a Day's two, [PagePaste] says which).
      */
     private suspend fun pastePage() {
         val env = readClip()
@@ -919,10 +919,8 @@ class CalendarActivity : InkScreenActivity<InkAction>(), CalsproutApp.FrontPaper
             Dialogs.problem(this, R.string.calendar_paste_page_failed_title, R.string.calendar_paste_page_failed_body)
             return
         }
-        val firstPage = env.rows.firstOrNull { it.type == "page" }?.id
-        val onFirst = env.rows.filter { it.parentId == firstPage }.mapTo(HashSet()) { it.id }
-        val strokes = InkClip.strokesOf(env).filter { firstPage == null || it.id in onFirst }
-        land(strokes, null, null)
+        val target = document?.target ?: return
+        land(PagePaste.strokes(env, half = if (target.kind == CalendarTarget.KIND_DAY) target.half else 0), null, null)
     }
 
     private suspend fun land(strokes: List<Stroke>, tapX: Float?, tapY: Float?) {
