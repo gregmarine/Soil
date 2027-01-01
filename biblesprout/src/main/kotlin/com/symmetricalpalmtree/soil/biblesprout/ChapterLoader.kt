@@ -3,10 +3,12 @@ package com.symmetricalpalmtree.soil.biblesprout
 import com.symmetricalpalmtree.soil.bibleref.*
 
 import android.content.Context
+import android.util.Log
 import com.symmetricalpalmtree.soil.biblesprout.reader.Atom
 import com.symmetricalpalmtree.soil.biblesprout.reader.ChapterPaginator
 import com.symmetricalpalmtree.soil.biblesprout.reader.ReaderPage
 import com.symmetricalpalmtree.soil.biblesprout.reader.ReaderTypography
+import com.symmetricalpalmtree.soil.biblesprout.reader.WordSpot
 import com.symmetricalpalmtree.soil.biblesprout.reader.XrefLink
 
 /**
@@ -56,6 +58,7 @@ class ChapterLoader(private val context: Context) {
     private val buildLock = Any()
 
     private var bible: BibleDatabase? = null
+    private var lexicon: LexiconDatabase? = null
     private var typography: ReaderTypography? = null
     private var cursor: ChapterCursor? = null
     private var books: List<BookRow> = emptyList()
@@ -131,16 +134,32 @@ class ChapterLoader(private val context: Context) {
      */
     fun <T> withDatabase(block: (BibleDatabase) -> T): T = block(source())
 
-    /** Closes the source. Main-safe: it never waits on a build, only on the field lock. */
+    /**
+     * The original word behind the printed word at [spot] and its Strong's entry, or null when the
+     * source has none there. Read when it is asked for and never with the chapter: a page turn
+     * costs what it did before there were words. Not under the build monitor, as
+     * [withDatabase]. A dictionary that cannot be opened costs the entry and not the word.
+     * Blocking — IO only.
+     */
+    fun wordStudy(spot: WordSpot): WordStudy? {
+        val words = source().wordsIn(spot.blockId, spot.start, spot.end)
+        val word = BibleWord.pressed(words, spot.offset) ?: return null
+        val entry = word.strongs?.let { number ->
+            runCatching { lexicon().entry(number) }
+                .onFailure { Log.w(TAG, "the dictionary could not be read: ${it.javaClass.simpleName}") }
+                .getOrNull()
+        }
+        return WordStudy(word, entry)
+    }
+
+    /** Closes the sources. Main-safe: it never waits on a build, only on the field lock. */
     fun close() {
         val open = synchronized(lock) {
             closed = true
             cache.clear()
-            val db = bible
-            bible = null
-            db
+            listOfNotNull(bible, lexicon).also { bible = null; lexicon = null }
         }
-        open?.close()
+        open.forEach { it.close() }
     }
 
     // --- the work -----------------------------------------------------------
@@ -174,8 +193,7 @@ class ChapterLoader(private val context: Context) {
         check(pages.isNotEmpty()) { "no pages for ${ref.usfm} ${ref.chapter}" }
         // Lay every page out here, on IO: a page turn then costs one invalidate on Main.
         val rendered = pages.mapIndexed { index, page ->
-            val (body, marks) = typo.bodyPage(page, width)
-            if (index == 0) ReaderPage(body, heading.first, heading.second, marks) else ReaderPage(body, marks = marks)
+            typo.bodyPage(page, width, if (index == 0) heading else null)
         }
         val noteLinks = xrefs.filter { it.fromNote }
             .groupBy({ it.sourceId }, { XrefLink(it.start, it.end, it.targetStartKey, it.targetEndKey) })
@@ -192,7 +210,7 @@ class ChapterLoader(private val context: Context) {
             check(!closed) { "screen is gone" }
             bible?.let { return it }
         }
-        // Outside the lock: the first run copies ~12 MB out of the APK, and Main must never
+        // Outside the lock: the first run copies ~41 MB out of the APK, and Main must never
         // wait on that in onDestroy.
         val file = ContentInstaller(context)
             .ensureInstalled(ContentInstaller.BSB_ASSET, ContentInstaller.BSB_NAME)
@@ -216,6 +234,27 @@ class ChapterLoader(private val context: Context) {
         }
     }
 
+    /** The dictionary, installed and opened the first time a word is pressed. Blocking — IO only. */
+    private fun lexicon(): LexiconDatabase {
+        synchronized(lock) {
+            check(!closed) { "screen is gone" }
+            lexicon?.let { return it }
+        }
+        val file = ContentInstaller(context)
+            .ensureInstalled(ContentInstaller.STRONGS_ASSET, ContentInstaller.STRONGS_NAME)
+        val opened = LexiconDatabase.open(file.absolutePath)
+        synchronized(lock) {
+            val existing = lexicon
+            if (closed || existing != null) {
+                opened.close()
+                check(!closed) { "screen is gone" }
+                return existing!!
+            }
+            lexicon = opened
+            return opened
+        }
+    }
+
     /** The typography, built once. Blocking (it loads a font) — IO only. */
     private fun typography(): ReaderTypography {
         synchronized(lock) { typography?.let { return it } }
@@ -228,6 +267,8 @@ class ChapterLoader(private val context: Context) {
     }
 
     companion object {
+        private const val TAG = "BibleLoader"
+
         /** Slack under the measured page height — a rounding error must never clip a line.
          *  Not private since an earlier arc: a passage is paginated against the same band. */
         const val SAFETY_PAD_DP = 8f

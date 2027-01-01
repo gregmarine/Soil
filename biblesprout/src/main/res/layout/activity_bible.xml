@@ -18,8 +18,7 @@
          neighbours). Its side margins clear TWO tablet-tier buttons (2 × 62dp + the bar's padding),
          symmetric so the centre holds — and since an earlier arc the screen re-balances them against
          the two groups' MEASURED widths (`BibleActivity.balanceTitle`), because the Full chapter
-         button makes the end group wider than the start one and a word's width is not a number
-         worth hardcoding. What stands here is the chapter view's answer, and what shows before
+         button makes the end group wider than the start one. What stands here is the chapter view's answer, and what shows before
          the first layout. -->
     <FrameLayout
         android:id="@+id/topBarRow"
@@ -74,18 +73,13 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- The passage view's one door out, and a text button because there is no glyph for
-                 "the whole chapter this came from". GONE in the chapter view — never disabled
-                 (invisible on e-ink). The tap target is dimen-driven like every other. -->
-            <androidx.appcompat.widget.AppCompatButton
+            <!-- The passage view's one door out: the book icon, on the bar as in the column. GONE
+                 in the chapter view — never disabled (invisible on e-ink). -->
+            <androidx.appcompat.widget.AppCompatImageButton
                 android:id="@+id/btnFullChapter"
-                style="@style/Widget.Soil.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
+                style="@style/Widget.Soil.ToolbarButton"
                 android:contentDescription="@string/bible_full_chapter"
-                android:minHeight="@dimen/toolbar_button_size"
-                android:text="@string/bible_full_chapter"
+                android:src="@drawable/ic_book"
                 android:visibility="gone" />
 
             <androidx.appcompat.widget.AppCompatImageButton

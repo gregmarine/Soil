@@ -222,4 +222,15 @@ order among themselves.
 
 | Phase | Standing |
 |---|---|
-| 1 to 12 | Not begun |
+| 1 | Built 2027-01-01: tests and both builds green, checked over adb on the Nomad and MINI. Waiting for Greg's walk |
+| 2 to 12 | Not begun |
+
+**Learned in phase 1**
+
+- The data is 44 MB, not 42: `bsb.bible` 41.3 and `strongs.lexicon` 2.5.
+- For phase 2: the file already has the index the list needs, `word_strongs` on the number and the
+  verse. It holds only words with English of their own, so a count is of verses where the BSB
+  **shows** the word; the Hebrew object marker and many a Greek article are not in it.
+- For phase 3: a verse number is told from a word already; `ReaderView.wordAt` is null on one.
+- The Nomad ran release builds only. The debug Soil and Bible now sit beside them, with a library of
+  their own that has not been set up. Installing it cleared the default home (`building.md`).

@@ -95,7 +95,7 @@ object ChapterPaginator {
             var j = i
             while (j < bound && content[j] != ' ') j++
             if (j > i) {
-                out.add(WordAtom(content.substring(i, j)))
+                out.add(WordAtom(content.substring(i, j), block.id, i))
                 i = j
             } else {
                 i++
@@ -107,19 +107,33 @@ object ChapterPaginator {
         }
     }
 
-    /** [block]'s content with every verse-marker span (and the space after it) cut out. */
-    private fun withoutMarkers(block: RenderBlock): String {
-        if (block.verses.isEmpty()) return block.content
-        val sb = StringBuilder(block.content.length)
+    /**
+     * A psalm's superscription: [block]'s content with every verse-marker span (and the space
+     * after it) cut out, each run that stays remembering where it stood.
+     */
+    private fun superscription(block: RenderBlock): HeadingAtom {
+        val content = block.content
+        val sb = StringBuilder(content.length)
+        val sources = ArrayList<SourceSpan>()
+        fun take(from: Int, to: Int) {
+            var start = from
+            var end = to
+            // The heading is centred: no space may lead it or trail it.
+            if (sb.isEmpty()) while (start < end && content[start] == ' ') start++
+            if (to == content.length) while (end > start && content[end - 1] == ' ') end--
+            if (end <= start) return
+            sources.add(SourceSpan(sb.length, sb.length + end - start, block.id, start))
+            sb.append(content, start, end)
+        }
         var i = 0
         for (m in block.verses.sortedBy { it.start }) {
-            if (m.start < i || m.end > block.content.length) continue
-            sb.append(block.content, i, m.start)
+            if (m.start < i || m.end > content.length) continue
+            take(i, m.start)
             i = m.end
-            if (i < block.content.length && block.content[i] == ' ') i++
+            if (i < content.length && content[i] == ' ') i++
         }
-        sb.append(block.content, i, block.content.length)
-        return sb.toString().trim()
+        take(i, content.length)
+        return HeadingAtom(sb.toString(), HeadingKind.SUPERSCRIPTION, sources = sources)
     }
 
     private fun flowFor(kind: String): Flow = when (kind) {
@@ -143,7 +157,7 @@ object ChapterPaginator {
         )
         // A psalm's superscription carries its `\v 1` marker inline ("1 A Psalm of David…"): the
         // digit is the builder's, not the heading's, and a heading has no number.
-        "d" -> HeadingAtom(withoutMarkers(block), HeadingKind.SUPERSCRIPTION)
+        "d" -> superscription(block)
         else -> null
     }
 

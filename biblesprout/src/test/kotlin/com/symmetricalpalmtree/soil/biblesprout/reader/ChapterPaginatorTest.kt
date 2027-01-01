@@ -105,8 +105,18 @@ class ChapterPaginatorTest {
                 WordAtom("my"),
                 WordAtom("soul."),
             ),
-            atoms,
+            atoms.map(::unaddressed),
         )
+        // Each word and each run of the superscription says where it stands in its block.
+        assertEquals(WordAtom("shepherd;", 4, 17), atoms[10])
+        assertEquals(listOf(SourceSpan(0, 17, 3, 2)), (atoms[2] as HeadingAtom).sources)
+    }
+
+    /** An atom without its address in the source, for the tests that read the flow alone. */
+    private fun unaddressed(atom: Atom): Atom = when (atom) {
+        is WordAtom -> WordAtom(atom.word)
+        is HeadingAtom -> atom.copy(sources = emptyList())
+        else -> atom
     }
 
     @Test

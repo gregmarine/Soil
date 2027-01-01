@@ -5,15 +5,16 @@ The Bible reader: the third Sprout app, and the first with no items of its own. 
 Contents, Recents, Search, cross-references, footnotes and passage view, with its state in
 Soil's app store over the seam instead of a host's, found by Soil as a Sprout app, and with
 Send and the pushed notes index replaced by the clipboard and Soil's own link index. The
-Berean Standard Bible (public domain), bundled as `bsb.bible`, 15 MB of SQLite built by
-`tools/bible/build_bible_db.py --slim` and copied once to the app's no-backup storage.
+Berean Standard Bible (public domain), bundled as `bsb.bible`, 41 MB of SQLite, with Strong's
+dictionary beside it as `strongs.lexicon`, 2.5 MB. Both are built by `tools/bible` (its README has
+the recipe) and copied once to the app's no-backup storage.
 
 ## The parts
 
 | Module | What |
 |---|---|
 | `:bible-ref` | Pure Kotlin, shared by every app and Soil: the canon (66 books, aliases, chapter counts), `VerseKey`, `ReferenceParser`, `ReferenceCodec` (the wire), `ReferenceResolver`, `ReferenceText` (typed words to a wire, a wire to its label), `ReferenceScan` (references in prose, each on one line: "1. Genesis" never reaches the next line's number), `VerseCap` |
-| `:biblesprout` | The app: `BibleActivity` and its panels, `ChapterLoader`, `BibleDatabase`, `ContentInstaller`, `BibleStore` over the seam's store lease, `PassageService` |
+| `:biblesprout` | The app: `BibleActivity` and its panels, `ChapterLoader`, `BibleDatabase`, `LexiconDatabase`, `ContentInstaller`, `BibleStore` over the seam's store lease, `PassageService` |
 | `:seam` | `BibleAddress` (`bible:<wire>`), `ISeamStore` and `openAppStore`, `bibleBacklinks`, `passageText` and `IBibleText`, `ACTION_OPEN_BIBLE`, `EXTRA_BIBLE_WIRE` |
 | `:soil` | `ItemApps.findBible`, `FollowLinkActivity`'s Bible branch, `AppStoreLease`, `BibleTextClient`, the index's Bible columns and `LinkRebuild` |
 
@@ -46,6 +47,39 @@ no DDL through the gate, dead with the app's process. A store Soil will not lend
 bookmark and the recents and nothing else. The position is written from the app's scope, not the
 screen's, so the last turn's write lands after the screen closes, and the lease is closed only
 after it; a lease that arrives after the screen has gone is closed at once.
+
+## The word behind a word
+
+A finger held still on a word, or MINI's pen, opens the original word behind it (2027-01-01): the
+English that word became, which is often more than the one pressed ("In the beginning"), the form
+that stands in the verse and its transliteration, its parsing, and its entry in Strong's: root
+word, definition, derivation, how the King James renders it, and the number. It works in a chapter,
+in a psalm's superscription and in a passage. The words wear no mark: the page looks like print
+until it is asked.
+
+- **Where a word stands.** The page is drawn from atoms, and each word of scripture carries its
+  address in the source: the block, and the character it starts at. `ReaderTypography` records the
+  addresses only for a page that will be drawn, never while it measures, and nothing about a word
+  is read until one is pressed (60 to 75 ms, both devices), so opening a chapter and turning a
+  page cost what they did.
+- **A hit is exact.** `ReaderView.wordAt` finds the character under the finger and `PageWords`
+  the printed word around it. White paper, a space, a margin, an indent, a verse number, a
+  footnote's `*`, a section heading and a parallel-passage line do nothing. Nor does an English
+  word with no original of its own.
+- **One printed word may hold two** ("earth—the"). The character pressed decides, and on
+  punctuation the nearest.
+- **The passage view** reads its verses as `VerseSlice`s, the spans of the blocks each verse is
+  printed in, in place of the plain `verse.text`, which has no addresses. The builder fails if the
+  two ever differ by a word. Copy and the passage service still read the plain text.
+- **The panel** (`WordPopup`) is the footnote's box (`AnchoredPanel`): bordered, no dim, by the
+  line that was pressed, under it if it fits, else over it, else against the side with more room.
+  Any entry longer than the glass scrolls under its heading. Hebrew is wrapped as its own run in
+  views pinned left to right, or it turns the line round and takes the brackets with it.
+- **The hold** is `ListSwipe`'s, in `:paper`: the same still finger its tap is made of, after the
+  system's long-press time. What follows it is no tap and no swipe. The pen's hold counts only
+  where its tap does, on a device without finger touch.
+
+Full chapter, in a passage, is the book icon on the bar as it is in the column.
 
 ## The Notes panel
 
@@ -105,7 +139,7 @@ The page buttons turn the page with the pager hidden.
 
 ## Traps
 
-From SN, each guarded: `noCompress "bible"`, or the asset cannot be opened by SQLite nor stamped;
+From SN, each guarded: `noCompress` for both files, or an asset cannot be opened by SQLite nor stamped;
 the installer's one lock, or two first opens tear the copy; `configChanges="keyboard|keyboardHidden"`
 on the reader, or a keyboard attaching dismisses the Search panel; a paragraph span's end is
 exclusive, or it grows into every later append; no README inside `res/font/`. New: the index's

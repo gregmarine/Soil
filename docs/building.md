@@ -69,6 +69,13 @@ adb -s SN078D10012852 shell pm set-home-activity com.ratta.supernote.background/
 
 The firmware's side menu works again at once. Soil stays installed as an ordinary app.
 
+### A second Soil beside the one that is home
+
+Both builds answer Home. Installing the debug Soil on a device whose home is the release one (or
+the other way round) makes Android forget the choice and ask at the next Home; the accessibility
+service is not touched. Seen on the Nomad, 2027-01-01. The way back is `set-home-activity` above,
+with the package that was home before.
+
 ### Back to the launcher demo
 
 The Nomad ran g-paper's launcher demo as its shell before Soil.

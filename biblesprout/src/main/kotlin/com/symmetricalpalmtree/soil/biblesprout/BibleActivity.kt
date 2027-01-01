@@ -16,6 +16,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.view.doOnLayout
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import android.view.KeyEvent
 import com.symmetricalpalmtree.soil.bibleref.*
@@ -132,6 +133,10 @@ class BibleActivity : AppCompatActivity() {
     /** The footnote popup while it is up; null otherwise. One at a time, dismissed on the way out. */
     private var footnotePopup: FootnotePopup? = null
 
+    /** The same for the word panel, and the latch while its word is being read. */
+    private var wordPopup: WordPopup? = null
+    private var readingWord = false
+
     /** True while a chapter is being built. The latch that makes a fast flip drop, not queue. */
     private var loading = false
 
@@ -215,6 +220,7 @@ class BibleActivity : AppCompatActivity() {
             onSwipeUp = { walkBack() },
             onTwoFingerSwipeDown = { openRecents() },
             onTap = { x, y -> onPageTap(x, y) },
+            onLongPress = { x, y -> onPagePress(x, y) },
         )
 
         binding.title.setText(R.string.bible_title)
@@ -249,7 +255,7 @@ class BibleActivity : AppCompatActivity() {
             TooltipCompat.setTooltipText(button, button.contentDescription)
         }
         // The title is centred on the SCREEN, so its margins must clear the WIDER of the two
-        // groups, and the end one grows by a word when Full chapter shows.
+        // groups, and the end one grows by a button when Full chapter shows.
         binding.topBarRow.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> balanceTitle() }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -262,9 +268,10 @@ class BibleActivity : AppCompatActivity() {
             this, binding.readerBand,
             listOf(binding.topBarRow, binding.topLine, binding.pagerLine, binding.pager),
             entries = {
-                listOfNotNull(binding.btnBack, seedling, binding.btnContents).map { TextChrome.Entry(it) } +
-                    TextChrome.Entry(binding.btnFullChapter, icon = R.drawable.ic_book) +
-                    listOf(binding.btnSearch, binding.btnRecents, binding.btnCopy, binding.btnNotes).map { TextChrome.Entry(it) }
+                listOfNotNull(
+                    binding.btnBack, seedling, binding.btnContents, binding.btnFullChapter,
+                    binding.btnSearch, binding.btnRecents, binding.btnCopy, binding.btnNotes,
+                ).map { TextChrome.Entry(it) }
             },
             local = prefs.chromeHidden,
             readShared = app::sharedChromeHidden,
@@ -298,6 +305,7 @@ class BibleActivity : AppCompatActivity() {
         notesPanel?.dismiss()
         searchPanel?.dismiss()
         footnotePopup?.dismiss()
+        wordPopup?.dismiss()
         binding.root.removeCallbacks(showLoading)
         loader.close()
         // The position writer drains its pending write first (it runs on Main, past this
@@ -870,10 +878,7 @@ class BibleActivity : AppCompatActivity() {
         if (footnotePopup != null) return
         val pages = chapter ?: return
         val note = pages.footnotesById[mark.footnoteId] ?: return
-        val line = readerView.lineBounds(mark) ?: return
-        val at = IntArray(2)
-        readerView.getLocationOnScreen(at)
-        line.offset(at[0], at[1])
+        val line = onScreen(readerView.lineBounds(mark) ?: return)
         val where = note.label
             ?: note.verseKey?.let { "${VerseKey.chapterOf(it)}:${VerseKey.verseOf(it)}" }
             ?: pages.chapter.toString()
@@ -881,13 +886,50 @@ class BibleActivity : AppCompatActivity() {
         Slog.d(TAG) { "footnote tap: ${pages.noteLinks[note.id].orEmpty().size} link(s)" }
         footnotePopup = FootnotePopup(
             activity = this,
-            anchor = Rect(line),
+            anchor = line,
             heading = heading,
             text = note.text,
             links = pages.noteLinks[note.id].orEmpty(),
             onDismissed = { footnotePopup = null },
             onNavigate = { startKey, endKey -> openPassageOver(XrefWire.of(startKey, endKey)) },
         ).also { it.show() }
+    }
+
+    /** A rect in the reader's coordinates, on the screen. */
+    private fun onScreen(rect: Rect): Rect {
+        val at = IntArray(2)
+        readerView.getLocationOnScreen(at)
+        return Rect(rect).apply { offset(at[0], at[1]) }
+    }
+
+    // --- the original words -------------------------------------------------
+
+    /**
+     * A finger, or MINI's pen, held still on a word, in the chapter or in a passage: the original
+     * word behind it, in a [WordPopup] by its line. Anything that is not a word of scripture, and
+     * the few English words with no original of their own, do nothing. **Never logged**, neither
+     * the word nor where.
+     */
+    private fun onPagePress(x: Float, y: Float) {
+        if (loading || readingWord || wordPopup != null) return
+        val page = readerView.page ?: return
+        val spot = readerView.wordAt(x, y) ?: return
+        readingWord = true
+        lifecycleScope.launch {
+            val began = SystemClock.elapsedRealtime()
+            val study = withContext(Dispatchers.IO) {
+                runCatching { loader.wordStudy(spot) }
+                    .onFailure { Log.w(TAG, "a word could not be read: ${it.javaClass.simpleName}") }
+                    .getOrNull()
+            }
+            readingWord = false
+            // The page was turned, or the screen left, while the word was read.
+            if (study == null || readerView.page !== page || isFinishing || isDestroyed) return@launch
+            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
+            Slog.d(TAG) { "word: entry=${study.entry != null} in ${SystemClock.elapsedRealtime() - began} ms" }
+            wordPopup = WordPopup(this@BibleActivity, onScreen(spot.line), study) { wordPopup = null }
+                .also { it.show() }
+        }
     }
 
     // --- the passage's doors ------------------------------------------------

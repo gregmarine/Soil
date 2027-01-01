@@ -52,6 +52,11 @@ import android.view.ViewConfiguration
  * coordinates**. It rides the same sequence the swipe judges, so a drag that turns the page can
  * never also be a tap, and a second finger kills it the way it kills the flip. A tap on nothing
  * is the host's to ignore; this class decides only that a tap happened.
+ *
+ * **Optionally a long press** (the Bible's word panel). A host that gives [onLongPress] hears of
+ * the same still finger while it is down, after the system's own long-press time, and the sequence
+ * is then over: the lift that follows is no tap and no swipe. The pen's hold counts where its tap
+ * does, on a device without finger touch.
  */
 class ListSwipe(
     private val region: () -> View?,
@@ -61,6 +66,7 @@ class ListSwipe(
     private val onSwipeUp: (() -> Unit)? = null,
     private val onTwoFingerSwipeDown: (() -> Unit)? = null,
     private val onTap: ((x: Float, y: Float) -> Unit)? = null,
+    private val onLongPress: ((x: Float, y: Float) -> Unit)? = null,
     /** While true the detector refuses to arm and drops a sequence in flight — an overlay, a
      *  half-built screen, anything that owns the contact instead. Default: nothing stands it down. */
     private val standDown: () -> Boolean = { false },
@@ -75,11 +81,23 @@ class ListSwipe(
     private var minFlingVelocity = 0f
     private var touchSlop = 0f
 
-    /** The sequence is the pen's: a tap at most, and only on a device without finger touch. */
+    /** The sequence is the pen's: a tap or a hold at most, and only on a device without finger touch. */
     private var stylus = false
 
-    /** Still a candidate tap: one finger, never moved past the slop. Dead once either fails. */
+    /** Still a candidate tap or hold: one finger, never moved past the slop. Dead once either fails. */
     private var tapAlive = false
+
+    /** The view the hold is being timed on, while it is. */
+    private var heldOn: View? = null
+    private val hold = Runnable {
+        if (active && tapAlive && !standDown()) {
+            val x = startX
+            val y = startY
+            val view = heldOn
+            clear()
+            if (view != null) at(view, x, y, onLongPress)
+        }
+    }
 
     private val bounds = IntArray(2)
 
@@ -96,8 +114,8 @@ class ListSwipe(
                 clearTwoFinger()
                 val view = region() ?: return
                 stylus = isStylus(ev)
-                // Without finger touch the pen is what taps, and only taps: its drags turn nothing.
-                if (stylus && !(FingerTouch.absent && onTap != null)) return
+                // Without finger touch the pen is what taps and holds, and no more: its drags turn nothing.
+                if (stylus && !(FingerTouch.absent && (onTap != null || onLongPress != null))) return
                 if (standDown() || !inRegion(view, ev)) return
                 if (minFlingVelocity == 0f) {
                     val config = ViewConfiguration.get(view.context)
@@ -105,11 +123,15 @@ class ListSwipe(
                     touchSlop = config.scaledTouchSlop.toFloat()
                 }
                 active = true
-                tapAlive = onTap != null
+                tapAlive = onTap != null || onLongPress != null
                 startX = ev.rawX; startY = ev.rawY
                 regionWidth = view.width.toFloat()
                 regionHeight = view.height.toFloat()
                 tracker = VelocityTracker.obtain().also { it.addMovement(ev) }
+                if (onLongPress != null) {
+                    heldOn = view
+                    view.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
+                }
             }
             MotionEvent.ACTION_MOVE -> {
                 if (active) tracker?.addMovement(ev)
@@ -221,14 +243,18 @@ class ListSwipe(
 
     /** The UP of an untravelled one-finger sequence, handed over in the region's coordinates. */
     private fun tap(ev: MotionEvent) {
-        val view = region() ?: return
+        at(region() ?: return, ev.rawX, ev.rawY, onTap)
+    }
+
+    private fun at(view: View, rawX: Float, rawY: Float, callback: ((x: Float, y: Float) -> Unit)?) {
         view.getLocationOnScreen(bounds)
-        onTap?.invoke(ev.rawX - bounds[0], ev.rawY - bounds[1])
+        callback?.invoke(rawX - bounds[0], rawY - bounds[1])
     }
 
     private fun clear() {
         active = false
         tapAlive = false
+        heldOn?.removeCallbacks(hold); heldOn = null
         tracker?.recycle(); tracker = null
     }
 }

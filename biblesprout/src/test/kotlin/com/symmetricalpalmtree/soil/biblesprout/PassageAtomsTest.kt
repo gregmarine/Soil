@@ -15,17 +15,17 @@ import org.junit.Test
 
 /**
  * The passage view's atom stream — the pure half of [PassageLoader], tested over
- * fake [VerseRow]s: a heading at every chapter crossing and nowhere else, a paragraph per chapter
+ * fake [VerseSlice]s: a heading at every chapter crossing and nowhere else, a paragraph per chapter
  * run, a superscript number in front of every verse, and words that a page can be cut between.
  */
 class PassageAtomsTest {
 
-    private fun verse(usfm: String, chapter: Int, verse: Int, text: String) = VerseRow(
+    private fun verse(usfm: String, chapter: Int, verse: Int, text: String) = VerseSlice(
         verseKey = VerseKey.encode(Canon.byUsfm(usfm).ordinal, chapter, verse),
         usfm = usfm,
         chapter = chapter,
         verse = verse,
-        text = text,
+        spans = if (text.isEmpty()) emptyList() else listOf(SliceSpan(7, 3, text)),
     )
 
     private fun headings(atoms: List<Atom>) = atoms.filterIsInstance<HeadingAtom>().map { it.text }
@@ -102,6 +102,15 @@ class PassageAtomsTest {
     fun `runs of spaces never become empty words`() {
         val atoms = PassageAtoms.atomsFor(listOf(verse("JHN", 3, 16, "  For   God ")))
         assertEquals(listOf("For", "God"), words(atoms))
+    }
+
+    @Test
+    fun `every word carries its place in the source`() {
+        val verse = verse("JHN", 3, 16, "").copy(spans = listOf(SliceSpan(7, 3, " For  God,"), SliceSpan(8, 0, "so loved")))
+        assertEquals(
+            listOf(WordAtom("For", 7, 4), WordAtom("God,", 7, 9), WordAtom("so", 8, 0), WordAtom("loved", 8, 3)),
+            PassageAtoms.atomsFor(listOf(verse)).filterIsInstance<WordAtom>(),
+        )
     }
 
     @Test

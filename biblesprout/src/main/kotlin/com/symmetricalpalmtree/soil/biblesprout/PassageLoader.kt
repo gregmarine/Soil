@@ -37,12 +37,12 @@ class PassagePages(
 
 /**
  * The passage view's atom stream, as arithmetic — pure Kotlin over
- * [VerseRow]s, so it is JVM-tested without a database or a font.
+ * [VerseSlice]s, so it is JVM-tested without a database or a font.
  *
  * A passage is **not** a chapter: the rich block layer (paragraphs, poetry lines, section
  * headings, footnote callers) describes a whole chapter's typesetting, and half a chapter of it
  * read out of the middle would open on a hanging poetry indent or a heading belonging to verses
- * that are not here. So the passage view flows the `verse` table's clean plain text instead — the
+ * that are not here. So the passage view flows each verse's own text instead — the
  * reader's own **paragraph** — and marks structure only where the reference itself changes
  * subject: a MAJOR heading naming the book and chapter at every crossing, the shape Biblesprout's
  * passage view had.
@@ -57,7 +57,7 @@ object PassageAtoms {
      * number and its words. Words split on spaces — the paginator cuts on atom boundaries, so a
      * word is the smallest thing a page can end on.
      */
-    fun atomsFor(verses: List<VerseRow>): List<Atom> {
+    fun atomsFor(verses: List<VerseSlice>): List<Atom> {
         val atoms = ArrayList<Atom>()
         var usfm: String? = null
         var chapter = 0
@@ -73,8 +73,14 @@ object PassageAtoms {
                 atoms.add(BreakAtom(Flow.PARAGRAPH))
             }
             atoms.add(NumberAtom(row.verse, row.verseKey))
-            for (word in row.text.split(' ')) {
-                if (word.isNotEmpty()) atoms.add(WordAtom(word))
+            for (span in row.spans) {
+                var i = 0
+                while (i < span.text.length) {
+                    if (span.text[i] == ' ') { i++; continue }
+                    val end = span.text.indexOf(' ', i).let { if (it < 0) span.text.length else it }
+                    atoms.add(WordAtom(span.text.substring(i, end), span.blockId, span.start + i))
+                    i = end
+                }
             }
         }
         return atoms
@@ -84,7 +90,7 @@ object PassageAtoms {
      * Where the Full chapter door opens: the chapter and verse of the first of [verses], the
      * first verse actually shown. Null for none.
      */
-    fun openAt(verses: List<VerseRow>): Pair<ChapterRef, Int>? =
+    fun openAt(verses: List<VerseSlice>): Pair<ChapterRef, Int>? =
         verses.firstOrNull()?.let { ChapterRef(it.usfm, it.chapter) to it.verse.coerceAtLeast(1) }
 }
 
@@ -111,10 +117,10 @@ class PassageLoader(private val chapters: ChapterLoader) {
     fun passage(wire: String, width: Int, height: Int): PassagePages {
         val passages = ReferenceCodec.decode(wire) ?: error("unreadable reference")
         return chapters.withSource { db, typo ->
-            val verses = ArrayList<VerseRow>()
+            val verses = ArrayList<VerseSlice>()
             for (passage in passages) {
                 for (range in passage.ranges) {
-                    verses.addAll(db.versesForRange(range.startKey, range.endKey))
+                    verses.addAll(db.slicesForRange(range.startKey, range.endKey))
                 }
             }
             val (openAt, openVerse) = PassageAtoms.openAt(verses) ?: error("no verses for the reference")
@@ -129,7 +135,7 @@ class PassageLoader(private val chapters: ChapterLoader) {
             )
             check(pages.isNotEmpty()) { "no pages for the reference" }
             // Laid out here, on IO: a page turn then costs one invalidate on Main.
-            val rendered = pages.map { ReaderPage(typo.bodyLayout(it, width)) }
+            val rendered = pages.map { typo.bodyPage(it, width) }
             PassagePages(
                 wire = wire,
                 label = ReferenceCodec.label(passages),

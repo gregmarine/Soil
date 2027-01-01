@@ -7,8 +7,7 @@ import com.symmetricalpalmtree.soil.bibleref.*
  * Android, no SQLite — so the paginator that consumes them is JVM-testable.
  *
  * Ported from Biblesprout (`data/BibleDatabase.kt`), trimmed to the reader's
- * shapes: the word layer is not in this build (the slim database carries none);
- * cross-references joined at an earlier arc.
+ * shapes; cross-references joined at an earlier arc.
  */
 
 /** One book of the source's `book` table, in canonical order. */
@@ -79,11 +78,9 @@ data class Xref(
 
 /**
  * One verse of the source's `verse` table — the plain-text layer, clean of block structure
- *. The **passage view** flows these as
- * prose: the rich block layer belongs to a whole chapter, and a passage is a
- * handful of verses out of the middle of one.
- *
- * Pure data, like every other row here, so the atom builder over it is JVM-testable.
+. Copy and the
+ * passage service put these into words; the passage view flows [VerseSlice]s, which are the same
+ * text with its address kept.
  */
 data class VerseRow(
     val verseKey: Int,
@@ -92,3 +89,95 @@ data class VerseRow(
     val verse: Int,
     val text: String,
 )
+
+/** Part of a verse's text as it stands in one block: [text] is block [blockId]'s content from
+ *  [start] on. */
+data class SliceSpan(val blockId: Int, val start: Int, val text: String)
+
+/**
+ * One verse as the spans of the blocks its text is printed in: [VerseRow.text] word for word
+ * (the builder fails if any verse is not: `_check_slices`), with every word's address.
+ */
+data class VerseSlice(
+    val verseKey: Int,
+    val usfm: String,
+    val chapter: Int,
+    val verse: Int,
+    val spans: List<SliceSpan>,
+) {
+    companion object {
+        /** The block kinds whose text is a verse's own: `BODY_KINDS` in the builder, and the two
+         *  must agree. A psalm's superscription (`d`) is verse 1's. */
+        private val BODY_KINDS = setOf(
+            "p", "pmo", "pc", "pi", "pm", "mi", "nb", "q1", "q2", "q3", "qr", "qc", "li1", "li2", "li3", "d",
+        )
+
+        /**
+         * The verses of one chapter whose key is in [keys], out of the chapter's [blocks] in
+         * reading order. A verse marker moves the verse in a block of any kind; only the body
+         * kinds give it text. A verse with no text is still here, with no spans.
+         */
+        fun of(usfm: String, chapter: Int, blocks: List<RenderBlock>, keys: IntRange): List<VerseSlice> {
+            val spans = LinkedHashMap<Int, Pair<Int, MutableList<SliceSpan>>>()
+            var current: MutableList<SliceSpan>? = null
+            for (block in blocks) {
+                var from = 0
+                fun take(to: Int) {
+                    if (block.kind !in BODY_KINDS || to <= from) return
+                    val text = block.content.substring(from, to)
+                    if (text.isNotBlank()) current?.add(SliceSpan(block.id, from, text))
+                }
+                for (mark in block.verses) {
+                    take(mark.start)
+                    current = if (mark.verseKey in keys) {
+                        spans.getOrPut(mark.verseKey) { mark.number to ArrayList() }.second
+                    } else {
+                        null
+                    }
+                    from = mark.end
+                }
+                take(block.content.length)
+            }
+            return spans.map { (key, slice) -> VerseSlice(key, usfm, chapter, slice.first, slice.second) }
+                .sortedBy { it.verseKey }
+        }
+    }
+}
+
+/**
+ * An original-language word and the English it became: chars `[start, end)` of a block, which may
+ * be several printed words ("In the beginning"). [original] is the form that stands in the verse,
+ * not the dictionary's. A few words have no Strong's number.
+ */
+data class BibleWord(
+    val start: Int,
+    val end: Int,
+    val english: String,
+    val strongs: String?,
+    val original: String?,
+    val translit: String?,
+    val parsing: String?,
+) {
+    companion object {
+        /**
+         * The one of [words], all printed in the word pressed, that the char at [offset] is in.
+         * One printed word can hold two ("earth—the"), and a press on the punctuation between or
+         * around them means the nearest.
+         */
+        fun pressed(words: List<BibleWord>, offset: Int): BibleWord? =
+            words.minByOrNull { if (offset < it.start) it.start - offset else maxOf(0, offset - it.end + 1) }
+    }
+}
+
+/** One entry of the dictionary, under its Strong's number ("H7225", "G976"). */
+data class LexiconEntry(
+    val strongs: String,
+    val lemma: String?,
+    val pronounce: String?,
+    val derivation: String?,
+    val definition: String?,
+    val usage: String?,
+)
+
+/** What the word panel shows: the word, and its entry when the dictionary has one. */
+data class WordStudy(val word: BibleWord, val entry: LexiconEntry?)

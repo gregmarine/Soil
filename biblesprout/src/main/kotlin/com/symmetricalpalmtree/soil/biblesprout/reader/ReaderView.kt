@@ -14,14 +14,23 @@ import kotlin.math.roundToInt
 /**
  * One rendered reader page: body text plus, on a chapter's first page, its heading — and, since
  * an earlier arc, the [marks] a finger can land on, as char offsets into [body]'s text. A passage page
- * carries none (the plain verse layer has no `\r` lines and no callers).
+ * carries none (it flows its verses without `\r` lines and callers). [sources] says where the
+ * page's words stand in the source, in the same offsets, and both views carry them.
  */
 class ReaderPage(
     val body: StaticLayout,
     val title: StaticLayout? = null,
     val number: StaticLayout? = null,
     val marks: List<PageMark> = emptyList(),
+    val sources: List<SourceSpan> = emptyList(),
 )
+
+/**
+ * A printed word under a press: chars `[start, end)` of block [blockId]'s content, punctuation
+ * and all, the one char pressed at [offset], and the [line] it is drawn on in the view's
+ * coordinates, where a panel anchors.
+ */
+class WordSpot(val blockId: Int, val start: Int, val end: Int, val offset: Int, val line: Rect)
 
 /**
  * Draws one [ReaderPage] on white, with the reader's padding. Drawing the same
@@ -40,7 +49,9 @@ class ReaderPage(
 class ReaderView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     View(context, attrs) {
 
-    private var page: ReaderPage? = null
+    /** The page on the glass. */
+    var page: ReaderPage? = null
+        private set
 
     /** Padding around the text block; the gaps match [ReaderTypography.headingHeight]. */
     val horizontalPad = dp(44f)
@@ -87,7 +98,33 @@ class ReaderView @JvmOverloads constructor(context: Context, attrs: AttributeSet
      */
     fun lineBounds(mark: PageMark): Rect? {
         val p = page ?: return null
-        val line = p.body.getLineForOffset(mark.start)
+        return lineRect(p, p.body.getLineForOffset(mark.start))
+    }
+
+    /**
+     * The printed word under ([x], [y]) in this view's coordinates, or null. An exact hit, with no
+     * nearest word: a press on white paper, on a space, on a verse number or on a heading that is
+     * not scripture finds nothing.
+     */
+    fun wordAt(x: Float, y: Float): WordSpot? {
+        val p = page ?: return null
+        val body = p.body
+        val localX = x - horizontalPad
+        val localY = (y - verticalPad - bodyTop(p)).toInt()
+        if (localY < 0 || localY >= body.height) return null
+        val line = body.getLineForVertical(localY)
+        // The layout answers the boundary nearest the finger; the char pressed is the one before
+        // it when the finger is on that char's right half.
+        val boundary = body.getOffsetForHorizontal(line, localX)
+        val at = if (localX < body.getPrimaryHorizontal(boundary)) boundary - 1 else boundary
+        val end = body.getLineVisibleEnd(line)
+        if (at < body.getLineStart(line) || at >= end) return null
+        val right = if (body.getLineForOffset(end) == line) body.getPrimaryHorizontal(end) else body.getLineRight(line)
+        if (localX > right) return null
+        return PageWords.at(p.sources, body.text, at) { lineRect(p, line) }
+    }
+
+    private fun lineRect(p: ReaderPage, line: Int): Rect {
         val top = verticalPad + bodyTop(p)
         return Rect(
             horizontalPad + p.body.getLineLeft(line).toInt(),

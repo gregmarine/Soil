@@ -13,8 +13,8 @@ import java.io.Closeable
  *
  * All methods are blocking; call them off the main thread (`Dispatchers.IO`).
  *
- * Notesprout SN's, verbatim: the slim build carries no word layer. Search is here, over the
- * slim build's **FTS4** index — see [search]; cross-references in [xrefsForChapter].
+ * Search is here, over the source's **FTS4** index — see [search]; cross-references in
+ * [xrefsForChapter]; the original words in [wordsIn].
  */
 class BibleDatabase private constructor(
     private val db: SQLiteDatabase,
@@ -158,7 +158,7 @@ class BibleDatabase private constructor(
 
     /**
      * The verses whose key falls in `[startKey, endKey]`, in reading order — the `verse` table's
-     * clean plain text (no block structure: the passage view flows them as prose). Keys are
+     * clean plain text. Keys are
      * app-controlled integers, so binding them is a formality kept anyway.
      */
     fun versesForRange(startKey: Int, endKey: Int): List<VerseRow> {
@@ -170,6 +170,55 @@ class BibleDatabase private constructor(
         ).use { c ->
             while (c.moveToNext()) {
                 out.add(VerseRow(c.getInt(0), c.getString(1), c.getInt(2), c.getInt(3), c.getString(4)))
+            }
+        }
+        return out
+    }
+
+    /** The verses whose key falls in `[startKey, endKey]`, in reading order, as [VerseSlice]s: the
+     *  passage view's text. */
+    fun slicesForRange(startKey: Int, endKey: Int): List<VerseSlice> {
+        val chapters = ArrayList<Pair<String, Int>>()
+        db.rawQuery(
+            "SELECT usfm, chapter FROM verse WHERE verse_key BETWEEN ? AND ? " +
+                "GROUP BY usfm, chapter ORDER BY MIN(verse_key)",
+            arrayOf(startKey.toString(), endKey.toString()),
+        ).use { c -> while (c.moveToNext()) chapters.add(c.getString(0) to c.getInt(1)) }
+        return chapters.flatMap { (usfm, chapter) ->
+            VerseSlice.of(usfm, chapter, blocksForChapter(usfm, chapter), startKey..endKey)
+        }
+    }
+
+    // --- the original words -------------------------------------------------
+
+    /** The original words whose English touches chars `[start, end)` of [blockId], in order. */
+    fun wordsIn(blockId: Int, start: Int, end: Int): List<BibleWord> {
+        val out = ArrayList<BibleWord>()
+        db.rawQuery(
+            """
+            SELECT w.start, w.end, substr(b.content, w.start + 1, w.end - w.start),
+                   w.strongs, f.original, f.translit, m.text
+            FROM word w
+              JOIN block b ON b.id = w.block_id
+              LEFT JOIN form f ON f.id = w.form_id
+              LEFT JOIN morphology m ON m.id = w.morph_id
+            WHERE w.block_id = ? AND w.start < ? AND w.end > ?
+            ORDER BY w.start
+            """.trimIndent(),
+            arrayOf(blockId.toString(), end.toString(), start.toString()),
+        ).use { c ->
+            while (c.moveToNext()) {
+                out.add(
+                    BibleWord(
+                        start = c.getInt(0),
+                        end = c.getInt(1),
+                        english = c.getString(2),
+                        strongs = c.getString(3),
+                        original = c.getString(4),
+                        translit = c.getString(5),
+                        parsing = c.getString(6),
+                    ),
+                )
             }
         }
         return out

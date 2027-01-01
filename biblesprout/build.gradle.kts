@@ -46,9 +46,9 @@ android {
     }
 
     androidResources {
-        // The bundled Bible is opened by SQLite from a copy of the asset: a compressed asset has no
-        // length to stamp the copy with, and the installer would copy it on every open.
-        noCompress += "bible"
+        // The bundled Bible and dictionary are opened by SQLite from copies of the assets: a
+        // compressed asset has no length to stamp the copy with.
+        noCompress += listOf("bible", "lexicon")
     }
 
     compileOptions {

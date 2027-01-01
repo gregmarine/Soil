@@ -36,8 +36,8 @@ import kotlin.math.roundToInt
  * Building a layout is not cheap: construct this and call it on `Dispatchers.IO`,
  * never on Main.
  *
- * Ported from Biblesprout (`reader/ReaderTypography.kt`). The word popup's and the
- * highlights' char-mark bookkeeping came out with those features; the heading's
+ * Ported from Biblesprout (`reader/ReaderTypography.kt`). The highlights' char-mark
+ * bookkeeping came out with them; the heading's
  * boolean became [HeadingKind]. Brought the tappable marks back in the
  * reader's own shape — [PageMark]s, collected only for a layout that will be drawn
  * ([bodyPage]), never on the measuring path ([measure] runs on every step of the
@@ -82,19 +82,22 @@ class ReaderTypography(context: Context) : BodyMeasurer {
     private val indentUnit = dp(22f)
     private val paraIndent = dp(18f)
 
-    /** A built page body: the text, and — when asked for — the tappable spans in it. */
-    private class Built(val text: SpannableStringBuilder, val marks: List<PageMark>)
+    /** A built page body: the text, and — when asked for — the tappable spans in it and where
+     *  its words stand in the source. */
+    private class Built(val text: SpannableStringBuilder, val marks: List<PageMark>, val sources: List<SourceSpan>)
 
     /**
      * The single source of truth for how an atom stream lays out: builds the
      * rendered [SpannableStringBuilder]. [BreakAtom]s start new lines (poetry
      * indent / paragraph / stanza); [HeadingAtom]s render as centered lines.
      * With [collectMarks] the char spans a finger can land on — a heading's
-     * cross-reference links, a footnote caller — are recorded as [PageMark]s.
+     * cross-reference links, a footnote caller — are recorded as [PageMark]s, and the
+     * scripture's own words as [SourceSpan]s.
      */
     private fun build(atoms: List<Atom>, collectMarks: Boolean): Built {
         val sb = SpannableStringBuilder()
         val marks = ArrayList<PageMark>()
+        val sources = ArrayList<SourceSpan>()
         var atLineStart = true
         var lineStart = 0
         var lineFlow = Flow.PARAGRAPH
@@ -149,6 +152,9 @@ class ReaderTypography(context: Context) : BodyMeasurer {
                             marks.add(PageMark.Reference(ls, le, link.targetStartKey, link.targetEndKey))
                         }
                     }
+                    if (collectMarks) {
+                        for (s in atom.sources) sources.add(s.copy(start = start + s.start, end = start + s.end))
+                    }
                     sb.append('\n') // end the heading line; next line starts a gap-free body line
                     lineStart = sb.length
                     lineFlow = Flow.PARAGRAPH
@@ -165,6 +171,9 @@ class ReaderTypography(context: Context) : BodyMeasurer {
                 }
                 is WordAtom -> {
                     if (!atLineStart) sb.append(' ')
+                    if (collectMarks && atom.blockId > 0) {
+                        sources.add(SourceSpan(sb.length, sb.length + atom.word.length, atom.blockId, atom.blockStart))
+                    }
                     sb.append(atom.word)
                     atLineStart = false
                 }
@@ -182,7 +191,7 @@ class ReaderTypography(context: Context) : BodyMeasurer {
         }
         closeLine()
         if (sb.isNotEmpty()) sb.setSpan(LineHeightSpan.Standard(lineHeightPx), 0, sb.length, INCL)
-        return Built(sb, marks)
+        return Built(sb, marks, sources)
     }
 
     /** Applies a line's leading margin (poetry indent / paragraph first-line indent). */
@@ -214,12 +223,14 @@ class ReaderTypography(context: Context) : BodyMeasurer {
         layout(build(atoms, collectMarks = false).text, body, width, Layout.Alignment.ALIGN_NORMAL)
 
     /**
-     * A page body to be **drawn**: the layout and the [PageMark]s a tap on it is tested
-     * against — char offsets into this very layout's text.
+     * A page to be **drawn**: the layout, and the [PageMark]s and [SourceSpan]s a tap and a
+     * press on it are tested against — char offsets into this very layout's text. [heading] is
+     * the book title and the chapter number over a chapter's first page.
      */
-    fun bodyPage(atoms: List<Atom>, width: Int): Pair<StaticLayout, List<PageMark>> {
+    fun bodyPage(atoms: List<Atom>, width: Int, heading: Pair<StaticLayout, StaticLayout>? = null): ReaderPage {
         val built = build(atoms, collectMarks = true)
-        return layout(built.text, body, width, Layout.Alignment.ALIGN_NORMAL) to built.marks
+        val body = layout(built.text, body, width, Layout.Alignment.ALIGN_NORMAL)
+        return ReaderPage(body, heading?.first, heading?.second, built.marks, built.sources)
     }
 
     /** Rendered height of atoms [start, start+count), measured exactly as drawn. */

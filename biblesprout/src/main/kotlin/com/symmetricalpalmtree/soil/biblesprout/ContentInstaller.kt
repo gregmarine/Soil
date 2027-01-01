@@ -7,13 +7,13 @@ import java.io.File
 import java.io.FileOutputStream
 
 /**
- * Copies the bundled read-only `.bible` source out of the APK's assets into the app's own
+ * Copies a bundled read-only source (the Bible, the dictionary) out of the APK's assets into the app's own
  * storage, where SQLite can open it by path. (An asset inside the APK has no real file path, so
  * it must be materialised first.)
  *
  * **The one thing Biblesprout writes to disk itself**: re-derivable APK content, never user
  * data, which lives in Soil's app store. It lands in [Context.getNoBackupFilesDir], not
- * `filesDir`, so the platform's backup agent never ships 15 MB of public-domain scripture
+ * `filesDir`, so the platform's backup agent never ships 44 MB of public-domain scripture
  * anywhere, and an uninstall takes it with the package.
  *
  * Blocking: call it on `Dispatchers.IO`. Notesprout SN's, verbatim: the copy is crash-safe
@@ -97,7 +97,7 @@ class ContentInstaller(private val context: Context) {
             context.assets.openFd(assetPath).use { it.length }
         } catch (_: Exception) {
             // Thrown when the asset is stored compressed; fall back to
-            // copy-if-missing (see `noCompress "bible"` in build.gradle.kts).
+            // copy-if-missing (see `noCompress` in build.gradle.kts).
             -1L
         }
 
@@ -111,5 +111,9 @@ class ContentInstaller(private val context: Context) {
         /** The bundled Berean Standard Bible: asset path and installed name. */
         const val BSB_ASSET = "bible/bsb.bible"
         const val BSB_NAME = "bsb.bible"
+
+        /** The bundled Strong's dictionary, likewise. */
+        const val STRONGS_ASSET = "bible/strongs.lexicon"
+        const val STRONGS_NAME = "strongs.lexicon"
     }
 }
