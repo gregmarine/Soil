@@ -225,7 +225,7 @@ order among themselves.
 | Phase | Standing |
 |---|---|
 | 1 | Done 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI. Added at the walk, and walked on the Nomad: the pen's hold and its taps do in the Bible what the finger's do, on every device |
-| 2 | Built 2027-01-01: tests and both builds green, checked over adb on the Nomad and MINI. Greg's walk is not done |
+| 2 | Done 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI |
 | 3 to 12 | Not begun |
 
 **Learned in phase 1**
