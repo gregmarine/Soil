@@ -25,6 +25,8 @@ To start one: *"Do the next phase of docs/cross-references-plan.md."*
 - Full chapter on the normal bar is the book icon the column already wears.
 - Long press a word: its Strong's panel, as the original Biblesprout had it. Tapping the number
   lists every verse that uses it. The Bible's data grows to about 42 MB for it.
+- The pen and the finger do the same in the Bible on every device; the only difference between MINI
+  and the Nomad is that the Nomad also has touch. The Bible alone for now.
 - Tap a verse number to pick verses. Add and Copy use the picked verses; with none picked, what is
   on screen.
 
@@ -222,7 +224,7 @@ order among themselves.
 
 | Phase | Standing |
 |---|---|
-| 1 | Built 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI. Added at the walk: the pen's hold on every device, waiting for his pen on the Nomad |
+| 1 | Built 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI. Added at the walk: the pen's hold (walked), then its taps, on every device; the taps wait for his pen on the Nomad |
 | 2 to 12 | Not begun |
 
 **Learned in phase 1**

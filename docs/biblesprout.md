@@ -76,11 +76,21 @@ until it is asked.
   Any entry longer than the glass scrolls under its heading. Hebrew is wrapped as its own run in
   views pinned left to right, or it turns the line round and takes the brackets with it.
 - **The hold** is `ListSwipe`'s, in `:paper`: the same still finger its tap is made of, after the
-  system's long-press time. What follows it is no tap and no swipe. The pen's hold is the
-  finger's on every device (Greg, 2027-01-01), and a hand resting on the glass does not end it;
-  its tap still counts only on a device without finger touch.
+  system's long-press time. What follows it is no tap and no swipe.
 
 Full chapter, in a passage, is the book icon on the bar as it is in the column.
+
+## The pen
+
+In the Bible the pen does the same on every device (Greg, 2027-01-01): what it does on MINI it does
+on a Supernote, which only adds the finger. So a pen's tap opens a footnote and a cross-reference,
+its double-tap on blank paper hides and shows the toolbars, and its hold opens a word. A hand
+resting on the glass spoils none of them. Its drags turn no pages, on MINI or anywhere. This is the
+Bible alone for now; the other apps are as they were.
+
+To test it over adb: on the Nomad (Android 11) `input stylus` arrives with no tool type and is taken
+for a finger, so it proves nothing about the pen. MINI's is a pen. On the Nomad a `MotionEvent` built
+with `TOOL_TYPE_STYLUS` and injected from `app_process` is one.
 
 ## The Notes panel
 

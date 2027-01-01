@@ -28,9 +28,9 @@ import android.view.ViewConfiguration
  * the list is 60 % of the glass, and a swipe should be measured against the paper it is on.
  *
  * **Finger only.** A stylus sequence turns nothing (the user's call): the pen writes, the hand
- * navigates, and that is the same division `PageGestures` draws on the page itself. Two
- * exceptions: the pen's **tap** counts on a device without finger touch ([FingerTouch]), and its
- * **hold** counts everywhere, for a host that asked for one.
+ * navigates, and that is the same division `PageGestures` draws on the page itself. Its
+ * **tap** and its **hold** are the finger's, on every device, for a host that asked for them: the
+ * Bible's reader is the only one (Greg, 2027-01-01).
  *
  * **Optionally vertical too.** A host that gives [onSwipeDown] / [onSwipeUp] gets the flip's rule
  * rotated 90° ([SwipeMath.vertical], judged against the region's *height*) — the Bible reader's
@@ -56,9 +56,8 @@ import android.view.ViewConfiguration
  *
  * **Optionally a long press** (the Bible's word panel). A host that gives [onLongPress] hears of
  * the same still finger while it is down, after the system's own long-press time, and the sequence
- * is then over: the lift that follows is no tap and no swipe. The pen's hold is the finger's, on
- * every device (Greg, 2027-01-01), and a hand resting on the glass does not end it: the Supernote
- * hands the two over in one stream, the pen as any pointer of it, or in two at once.
+ * is then over: the lift that follows is no tap and no swipe. A hand resting on the glass
+ * does not end the pen's hold, nor spoil its tap: the Supernote hands the two over in one stream, the pen as any pointer of it, or in two at once.
  */
 class ListSwipe(
     private val region: () -> View?,
@@ -83,7 +82,7 @@ class ListSwipe(
     private var minFlingVelocity = 0f
     private var touchSlop = 0f
 
-    /** The sequence is the pen's: a hold at most, and a tap on a device without finger touch. */
+    /** The sequence is the pen's: a tap or a hold at most. */
     private var stylus = false
 
     /** The pointer the sequence follows: the first one down, or the pen's. */
@@ -166,7 +165,11 @@ class ListSwipe(
             }
             MotionEvent.ACTION_POINTER_UP -> {
                 if (stylus && active) {
-                    if (ev.getPointerId(ev.actionIndex) == pointerId) clear()
+                    // The pen lifted beside a resting hand.
+                    if (ev.getPointerId(ev.actionIndex) == pointerId) {
+                        if (tapAlive && !standDown()) tap(ev)
+                        clear()
+                    }
                     return
                 }
                 // Back down to one finger: the two-finger swipe is over, judge it now.
@@ -177,8 +180,7 @@ class ListSwipe(
             }
             MotionEvent.ACTION_UP -> {
                 val committed = commit(ev)
-                // The pen's tap is a tap only where there is no finger to make one.
-                if (!committed && tapAlive && active && !standDown() && (!stylus || FingerTouch.absent)) tap(ev)
+                if (!committed && tapAlive && active && !standDown()) tap(ev)
                 clear()
                 clearTwoFinger()
             }
@@ -191,8 +193,8 @@ class ListSwipe(
         val view = region() ?: return
         val index = ev.actionIndex
         stylus = isStylus(ev, index)
-        // The pen holds, and taps where there is no finger to; its drags turn nothing.
-        if (stylus && onLongPress == null && !(FingerTouch.absent && onTap != null)) return
+        // The pen taps and holds, and no more: its drags turn nothing.
+        if (stylus && onTap == null && onLongPress == null) return
         if (standDown() || !inRegion(view, ev.getRawX(index), ev.getRawY(index))) return
         if (minFlingVelocity == 0f) {
             val config = ViewConfiguration.get(view.context)
@@ -279,7 +281,7 @@ class ListSwipe(
 
     /** The UP of an untravelled one-finger sequence, handed over in the region's coordinates. */
     private fun tap(ev: MotionEvent) {
-        at(region() ?: return, ev.rawX, ev.rawY, onTap)
+        at(region() ?: return, ev.getRawX(ev.actionIndex), ev.getRawY(ev.actionIndex), onTap)
     }
 
     private fun at(view: View, rawX: Float, rawY: Float, callback: ((x: Float, y: Float) -> Unit)?) {
