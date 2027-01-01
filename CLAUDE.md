@@ -94,6 +94,11 @@ release has been made since 1.0.0. `docs/design.md` §16 lists the steps.
 on every device, so its start never shifts, and on MINI a dot pattern its panel leaves alone at the
 lift. In debug builds only, like the Penstar work. `docs/design.md` §16 lists the steps.
 
+**The corner mark is done and merged** (2027-01-01): the hidden toolbar's corner button is the
+corner mark on every device, and the quick menu behind the seedling is on the Supernotes too, on
+trial beside the side menu. On the Nomad as release builds still numbered 1.0.0; no release has
+been made since. `docs/design.md` §16 lists the steps.
+
 **Nothing further is granted.** Do not write a plan, open a branch or start anything, from the
 design or from `BACKLOG.md`, until Greg asks for it. When he does: a branch for the work, merged
 when he is happy with it, not before.
