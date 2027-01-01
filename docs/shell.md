@@ -105,23 +105,26 @@ What a third-party app does with the pen under the filter is its own affair.
 - The other installed apps are **not** listed. They are in the app drawer.
 - A tap outside the panel closes it. The panel has no title and no close button.
 
-## The quick menu, on every other device
+## The quick menu, on every device
 
-A Supernote has side bars to swipe; no other device does. There the same grid is a popup
-(`QuickMenuActivity`; Greg, 2026-12-31), opened by the **seedling** beside Back on every toolbar
-and on the collapsed toolbar. `QuickMenu.offered` decides: every device whose manufacturer is not
-Supernote. A Supernote shows no seedling there and keeps its side menu.
+The same grid is also a popup (`QuickMenuActivity`; Greg, 2026-12-31), opened by the **seedling**
+beside Back on every toolbar and on the collapsed toolbar. It was made for the devices without side
+bars, and is on the Supernotes too since 2027-01-01, **on trial** beside the side menu, which stays
+for now: it may become the one menu on every device (Greg). `QuickMenu.besideSideMenu` says
+whether there is a side menu as well: only on a Supernote.
 
 - `MenuGrid` fills both menus, so they always hold the same things.
   The popup's two columns are sized by their widest names (`MenuColumns`), so the paper beside
   the names is the same on both sides; the side menu keeps its halves.
 - On the collapsed toolbar it stands right under Back, as on the bar.
-- The hidden toolbar's corner button there is a small quarter circle in the very corner
-  (`CornerMark`; Greg, 2026-12-31, after MINI's own apps), not the armed tool's glyph. A tap
-  opens the same column. A Supernote keeps the tool's glyph.
+- The hidden toolbar's corner button is a quarter circle in the very corner (`CornerMark`; Greg,
+  2026-12-31, after MINI's own apps; on every device since 2027-01-01), not the armed tool's
+  glyph. 40 dp where a finger opens it, 24 dp on MINI, where only the pen does.
 - Soil draws it, over the app that asked: `Seam.ACTION_QUICK_MENU`, behind the seam permission.
 - In the Garden the seedling was already the button for the Garden itself. From the app drawer it
   still goes there; on the Garden it opens the menu.
+- Home on either menu goes to the Garden, also when the app drawer was the last view open
+  (proposed for the side menu, 2027-01-01).
 - A tap outside, or Back, closes it. Back from Settings goes to the Garden, as from the side menu.
 - The sketchbook has it like every paper screen (2026-12-31).
 - Nothing opens it from outside Sproutscape: no floating button and no edge gesture (Greg).
@@ -157,8 +160,8 @@ be that push, and Soil puts its home screen back.
 The home screen does not touch the bars or the firmware's menu. With the service off, Soil is an
 ordinary app beside the firmware's menu, and everything but the side menu works.
 
-While the service is off, the library view says "The side menu is off." On a device with the
-quick menu it says nothing.
+While the service is off, the library view says "The side menu is off." On a device without side
+bars it says nothing.
 
 ## Risks
 

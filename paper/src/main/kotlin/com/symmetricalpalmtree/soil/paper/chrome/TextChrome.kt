@@ -15,7 +15,6 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.symmetricalpalmtree.soil.paper.R
-import com.symmetricalpalmtree.soil.paper.core.QuickMenu
 import kotlinx.coroutines.launch
 
 /**
@@ -74,7 +73,7 @@ class TextChrome(
     private var spent = false
 
     init {
-        val size = ((if (QuickMenu.offered) CornerMark.SIZE_DP else FINGER_SIZE_DP) * density).toInt()
+        val size = CornerMark.size(density)
         knob.background = CornerMark(density)
         knob.stateListAnimator = null
         knob.contentDescription = activity.getString(R.string.collapsed_tools)
@@ -180,9 +179,6 @@ class TextChrome(
     companion object {
         private const val GAP_DP = 8f
         private const val PAD_DP = 4f
-
-        /** The corner button where a fingertip opens it. */
-        private const val FINGER_SIZE_DP = 40f
 
         /** [all] in columns of at most [capacity], in order, and never an empty one. */
         fun <T> columns(all: List<T>, capacity: Int): List<List<T>> = all.chunked(maxOf(1, capacity))

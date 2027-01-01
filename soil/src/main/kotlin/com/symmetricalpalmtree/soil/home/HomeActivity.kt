@@ -110,10 +110,10 @@ class HomeActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    /** Home on the quick menu: the Garden, not the drawer the app came from. */
+    /** Home on the quick menu or the side menu: the Garden, not the drawer the app came from. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (QuickMenu.offered && ::binding.isInitialized) show(Showing.LIBRARY)
+        if (::binding.isInitialized) show(Showing.LIBRARY)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -161,7 +161,7 @@ class HomeActivity : AppCompatActivity() {
         // The seedling is already here: from the drawer it is the way back to the Garden, and on
         // the Garden, where that has nothing to do, it opens the quick menu as it does everywhere.
         binding.btnLibrary.setOnClickListener {
-            if (QuickMenu.offered && showing == Showing.LIBRARY) QuickMenu.open(this, Intent(Seam.ACTION_QUICK_MENU).setPackage(packageName)) else show(Showing.LIBRARY)
+            if (showing == Showing.LIBRARY) QuickMenu.open(this, Intent(Seam.ACTION_QUICK_MENU).setPackage(packageName)) else show(Showing.LIBRARY)
         }
         binding.btnApps.setOnClickListener { show(Showing.APPS) }
         binding.btnHiddenApps.setOnClickListener { startActivity(Intent(this, HiddenAppsActivity::class.java)) }
@@ -196,8 +196,8 @@ class HomeActivity : AppCompatActivity() {
                 }
                 launch {
                     SoilBarService.running.collect { on ->
-                        // Where the quick menu is, there is no side menu to miss.
-                        binding.shellNote.visibility = if (on || QuickMenu.offered) View.GONE else View.VISIBLE
+                        // Only a device with side bars has a side menu to miss.
+                        binding.shellNote.visibility = if (on || !QuickMenu.besideSideMenu) View.GONE else View.VISIBLE
                     }
                 }
                 launch {

@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * **The quick menu**: the side menu's grid as a popup, for the devices without the Supernote's
- * side bars (`QuickMenu`, Greg, 2026-12-31). The seedling on a toolbar starts it over the screen
+ * **The quick menu**: the side menu's grid as a popup, on every device (`QuickMenu`, Greg,
+ * 2026-12-31 and 2027-01-01). The seedling on a toolbar starts it over the screen
  * that stays in view behind it. A tap outside the popup, or Back, closes it.
  */
 class QuickMenuActivity : AppCompatActivity() {

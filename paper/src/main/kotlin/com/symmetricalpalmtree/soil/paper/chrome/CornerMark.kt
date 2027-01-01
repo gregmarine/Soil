@@ -6,9 +6,10 @@ import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import com.symmetricalpalmtree.soil.paper.core.FingerTouch
 
 /**
- * The corner button of a hidden toolbar on a device that is not a Supernote (Greg, 2026-12-31): a
+ * The corner button of a hidden toolbar (Greg, 2026-12-31; on every device since 2027-01-01): a
  * quarter circle tucked into the top right corner with a small corner mark in it, as MINI's own
  * apps leave theirs. It says a toolbar is there, not which tool is armed. White inside, so ink
  * under it does not run through the mark. Fills its view.
@@ -48,7 +49,15 @@ class CornerMark(private val density: Float) : Drawable() {
 
     companion object {
         /** About 4.5 mm: MINI's own is 4, and this one opens with a pen that may land beside it. */
-        const val SIZE_DP = 24f
+        private const val PEN_SIZE_DP = 24f
+
+        /** Where a fingertip opens it. */
+        private const val FINGER_SIZE_DP = 40f
+
+        /** The button's side in pixels on this device. */
+        fun size(density: Float): Int =
+            ((if (FingerTouch.absent) PEN_SIZE_DP else FINGER_SIZE_DP) * density).toInt()
+
         private const val LINE_DP = 1f
         private const val MARK_LINE_DP = 1.5f
     }

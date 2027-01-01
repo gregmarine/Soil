@@ -13,8 +13,8 @@ import com.symmetricalpalmtree.soil.paper.core.FingerTouch
 import com.symmetricalpalmtree.soil.paper.core.QuickMenu
 
 /**
- * The toolbar buttons only some devices take. The seedling beside Back opens the quick menu
- * wherever there is no side menu ([QuickMenu]; Greg, 2026-12-31). Undo, Redo and the page menu,
+ * The toolbar buttons added in code. The seedling beside Back opens the quick menu,
+ * on every device ([QuickMenu]; Greg, 2026-12-31 and 2027-01-01). Undo, Redo and the page menu,
  * after the tools, stand for finger gestures on a device without finger touch ([FingerTouch];
  * Greg, 2026-12-29). Built in code,
  * so a bar's layout is the same file on every device and nothing hidden sits in it on the others.
@@ -47,8 +47,8 @@ object TouchlessTools {
     }
 
     /** The seedling alone, right after Back: what a screen with no paper takes. */
-    fun menu(group: LinearLayout, from: Activity, menu: Intent): AppCompatImageButton? =
-        if (QuickMenu.offered) button(group, 1, R.drawable.ic_seedling, R.string.cd_quick_menu) { QuickMenu.open(from, menu) } else null
+    fun menu(group: LinearLayout, from: Activity, menu: Intent): AppCompatImageButton =
+        button(group, 1, R.drawable.ic_seedling, R.string.cd_quick_menu) { QuickMenu.open(from, menu) }
 
     /**
      * Every button a paper screen takes, into the [group] that starts with Back. [menu] is null for a
@@ -62,7 +62,7 @@ object TouchlessTools {
         onRedo: () -> Unit,
         onPageMenu: (() -> Unit)?,
     ): Entries {
-        val seedling = if (menu != null) menu(group, from, menu)?.let { CollapsedChrome.Entry.mirroring(R.drawable.ic_seedling, it) } else null
+        val seedling = if (menu != null) CollapsedChrome.Entry.mirroring(R.drawable.ic_seedling, menu(group, from, menu)) else null
         val leading = listOfNotNull(seedling)
         if (!FingerTouch.absent) return Entries(leading)
         val entries = ArrayList<CollapsedChrome.Entry>()
