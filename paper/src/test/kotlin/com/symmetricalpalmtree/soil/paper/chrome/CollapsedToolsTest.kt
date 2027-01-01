@@ -63,10 +63,10 @@ class CollapsedToolsTest {
         }
     }
 
-    @Test fun `the corner button's painted report follows the primary pen button`() {
+    @Test fun `a painted glyph's report follows the primary pen button`() {
         // Arc 44 / T3: a screen may paint the primary kind's glyph itself (the sketch face's pencil
-        // filled with the armed shade), and the corner button wears it exactly when the PRIMARY pen
-        // button reads as armed — this rule, not a second spelling of "is the pencil on the paper?".
+        // filled with the armed shade), and that kind is armed exactly when the PRIMARY pen button
+        // reads as armed — this rule, not a second spelling of "is the pencil on the paper?".
         assertTrue(CollapsedTools.penButtonSelected(Tool.PEN, armedKind = 0, buttonKind = 0))
         // The other kinds and every other tool wear their own glyphs, untouched by the report.
         assertFalse(CollapsedTools.penButtonSelected(Tool.PEN, armedKind = 1, buttonKind = 0))

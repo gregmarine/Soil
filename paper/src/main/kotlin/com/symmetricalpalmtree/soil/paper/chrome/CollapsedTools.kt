@@ -5,7 +5,7 @@ import com.symmetricalpalmtree.soil.paper.R
 
 /**
  * The collapsed chrome's rules (arc 36 / C1), kept apart from the views so they can be tested:
- * which glyph the corner button wears for a tool, which mini-toolbar buttons read as armed, and
+ * which glyph a tool's mini-toolbar button wears, which mini-toolbar buttons read as armed, and
  * when a contact outside the rows takes them down.
  *
  * There is no dependency on Android views here on purpose — the decisions are the part worth
@@ -21,7 +21,7 @@ object CollapsedTools {
     val ORDER: List<Tool> = listOf(Tool.PEN, Tool.ERASER, Tool.LASSO_ERASER, Tool.LASSO)
 
     /**
-     * The corner button's glyph for [tool]. The lasso wears the clipboard mark exactly as the
+     * The mini toolbar's glyph for [tool]. The lasso wears the clipboard mark exactly as the
      * bar's button does while [clipboardLoaded] (arc 8's one standing hint that a pen tap on bare
      * paper will paste). [Tool.NONE] — a surface that captures nothing — wears the pen: the
      * button names what a tap will bring back, and the pen is what every screen arms first.
@@ -29,8 +29,7 @@ object CollapsedTools {
      * The pen wears Tabler's `ballpen` (`ic_pen`, the user's call of 2026-09-22 — the pencil glyph
      * is for a true pencil, so it moved to `ic_pencil`, the sketch face's Pencil). The sketch face's
      * two pen **kinds** (arc 44 / T3, both `Tool.PEN`) never wear this resource: each paints its own
-     * shade-filled glyph ([CollapsedChrome.PenKinds.primaryIcon] / `altIcon`), and the corner
-     * button wears the armed kind's.
+     * shade-filled glyph ([CollapsedChrome.PenKinds]).
      */
     fun iconFor(tool: Tool, clipboardLoaded: Boolean = false): Int = when (tool) {
         Tool.PEN -> R.drawable.ic_pen

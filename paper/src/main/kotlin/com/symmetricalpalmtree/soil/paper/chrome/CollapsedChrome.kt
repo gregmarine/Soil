@@ -11,13 +11,12 @@ import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.TooltipCompat
 import com.symmetricalpalmtree.gpaper.core.PaperView
 import com.symmetricalpalmtree.gpaper.core.Tool
-import com.symmetricalpalmtree.soil.paper.core.QuickMenu
 import com.symmetricalpalmtree.soil.paper.core.Slog
 import com.symmetricalpalmtree.soil.paper.R
 
 /**
  * The collapsed chrome (arc 36) — what a paper screen shows while its bars are hidden: one
- * floating **corner button** at the top-right wearing the armed tool's glyph, and, hung under it
+ * floating **corner button**, the [CornerMark] at the top-right, and, hung under it
  * on a tap, a **mini toolbar** as a **column** (2026-10-10): [leading] — Back — at the top, then
  * the screen's [tools], [CollapsedTools.ORDER] by default, the armed one bordered, then the
  * screen's [commands], then its [overflow] — the screen's doors and actions — top to bottom. The column holds as
@@ -27,7 +26,8 @@ import com.symmetricalpalmtree.soil.paper.R
  * whole toolbar. On the Nomad every screen's buttons fit one column, so the second is a rule, not
  * a sight.
  *
- * Off a Supernote the corner button is the small [CornerMark] in place of the tool's glyph.
+ * The corner button says a toolbar is there, not which tool is armed (Greg, 2026-12-31; on every
+ * device since 2027-01-01). Until then a Supernote's wore the armed tool's glyph.
  *
  * One copy for the four screens, here in `:sn-screen`, for the reason [EraserBar] and
  * [ChromeToggle] live here: a second copy would be the `RattaNotebookView` sibling-copy trap one
@@ -37,7 +37,7 @@ import com.symmetricalpalmtree.soil.paper.R
  * `overChrome` test ([rects] / [contains]), its outside-contact dismissal calls
  * [dismissOnContact], and every place its other floating bars go down calls [dismiss].
  *
- * **The corner button is honest by construction.** Nothing here caches the armed tool: every
+ * **The rows are honest by construction.** Nothing here caches the armed tool: every
  * repaint ([sync]) reads `paper.tool`, so a caller only ever says "repaint", never "repaint as
  * X" — a stale copy has no way to exist. The one call site is the bar's own `sync` funnel
  * (`PaperToolbar` / `NotebookToolbar`'s `onSynced`), which every tool change already passes
@@ -58,18 +58,18 @@ import com.symmetricalpalmtree.soil.paper.R
  * **The pen may be two kinds** since arc 44 / T3 ([PenKinds]) — the sketch face's graphite pencil
  * and its gel pen, which are both [Tool.PEN] to the engine and so cannot be two entries of [tools].
  * The second button is built right after the primary one, the glyph is what says which is armed
- * (here and on the corner button), and a pick of the already-armed primary kind is a re-tap the
+ * in the row, and a pick of the already-armed primary kind is a re-tap the
  * screen answers by hanging its own bar under this row's button.
  *
  * **…and the primary kind's glyph may be the screen's own** ([PenKinds.primaryIcon]): the sketch
- * face paints its pencil with the armed shade in its body, so the row and the corner button report
+ * face paints its pencil with the armed shade in its body, so the row reports
  * what a stroke will look like. Nothing here knows what the picture means — it is asked for a
  * [PenIcon] at every repaint and swaps only when the token changes (frame silence), exactly as the
  * resource glyphs do.
  *
  * **A screen with one pen may paint it and answer its re-tap too** (arc 49 / P4 — the writing
- * faces' shade panel): [penIcon] is the one pen's painted glyph, on the row's button always and on
- * the corner button while the pen is armed, and [onPenReTap] is what a pick of the already-armed
+ * faces' shade panel): [penIcon] is the one pen's painted glyph, on the row's button always,
+ * and [onPenReTap] is what a pick of the already-armed
  * pen does — handed this row's own button as an anchor, the rows staying up beneath it, exactly
  * [PenKinds.onReTap]'s contract for one kind. Both null on a screen that has neither, which is
  * every screen before P4 and every one that never grows a shade.
@@ -197,9 +197,8 @@ class CollapsedChrome(
      * The two halves are separate because they are wanted at different moments: [token] is read at
      * **every** repaint to decide whether anything changed (one integer compare, no allocation —
      * the frame-silence rule this class keeps for its resource glyphs), and [newDrawable] is called
-     * only when it did. It mints a fresh instance per call on purpose: the corner button and the
-     * row's own button are two views, and one `Drawable` in both would have them fighting over its
-     * bounds and its callback.
+     * only when it did. It mints a fresh instance per call on purpose: one
+     * `Drawable` in two views would have them fighting over its bounds and its callback.
      *
      * Two glyphs that look the same must carry the same token, and two that differ must not — the
      * sketch face passes the ARGB of the shade it is reporting, which is both by construction.
@@ -244,14 +243,8 @@ class CollapsedChrome(
     private var lastCut = -1
     private val buttonSize = root.resources.getDimensionPixelSize(R.dimen.toolbar_button_size)
 
-    /** The corner button is the small [CornerMark], not the armed tool's glyph: every device that
-     *  is not a Supernote (Greg, 2026-12-31). What a tap on it opens is the same. */
-    private val cornerMark = QuickMenu.offered
-
-    private var knobIcon = 0
-    /** The painted glyphs' tokens, last swapped in — null while the button wears a plain resource
-     *  one, which is every screen but the sketch face and every tool but the primary pen. */
-    private var knobToken: Int? = null
+    /** The painted glyphs' tokens, last swapped in — null while a button wears a plain resource
+     *  one. */
     private var primaryPenToken: Int? = null
     private val extraPenTokens = ArrayList<Int?>()
     private var clipboardLoaded = false
@@ -263,19 +256,16 @@ class CollapsedChrome(
         knob.contentDescription = ctx.getString(R.string.collapsed_tools)
         TooltipCompat.setTooltipText(knob, knob.contentDescription)
         knob.setOnClickListener { if (isShowing) dismiss() else open() }
-        if (cornerMark) {
-            val density = root.resources.displayMetrics.density
-            val size = (CornerMark.SIZE_DP * density).toInt()
-            knob.layoutParams = (knob.layoutParams as ViewGroup.MarginLayoutParams).apply {
-                width = size
-                height = size
-                setMargins(0, 0, 0, 0)
-                marginEnd = 0
-            }
-            knob.setPadding(0, 0, 0, 0)
-            knob.setImageDrawable(null)
-            knob.background = CornerMark(density)
+        val density = root.resources.displayMetrics.density
+        val size = CornerMark.size(density)
+        knob.layoutParams = (knob.layoutParams as ViewGroup.MarginLayoutParams).apply {
+            width = size
+            height = size
+            setMargins(0, 0, 0, 0)
+            marginEnd = 0
         }
+        knob.setPadding(0, 0, 0, 0)
+        knob.background = CornerMark(density)
         // Columns (2026-10-10): the layouts say so too, but this is where the order of the
         // buttons is decided, so it is where the direction is decided.
         miniBar.orientation = LinearLayout.VERTICAL
@@ -453,13 +443,12 @@ class CollapsedChrome(
     }
 
     /**
-     * Make the corner button and the mini toolbar honest about `paper.tool`. Wired once, into the
+     * Make the mini toolbar honest about `paper.tool`. Wired once, into the
      * bar's `onSynced`, so every path a tool can change by repaints it. Idempotent and cheap: the
      * glyph swaps only on a change, `isSelected` is change-checked by the framework.
      */
     fun sync() {
         val armed = paper.tool
-        syncKnob(armed)
         syncPrimaryPen()
         syncExtraPens()
         // [CollapsedTools.selectedFor] answers any armed tool, so on a shortened bar it can
@@ -479,49 +468,13 @@ class CollapsedChrome(
     }
 
     /**
-     * The lasso wears the clipboard mark while [loaded] objects are on the clipboard (arc 8) —
-     * the corner button when the lasso is armed, and the mini toolbar's lasso always. Idempotent.
+     * The lasso wears the clipboard mark while [loaded] objects are on the clipboard (arc 8).
+     * Idempotent.
      */
     fun showClipboardLoaded(loaded: Boolean) {
         if (clipboardLoaded == loaded) return
         clipboardLoaded = loaded
         toolButtons[Tool.LASSO]?.setImageResource(CollapsedTools.iconFor(Tool.LASSO, loaded))
-        syncKnob(paper.tool)
-    }
-
-    private fun syncKnob(armed: Tool) {
-        if (cornerMark) return
-        // Swapped only on a change: every sync lands here, and re-setting the same drawable would
-        // invalidate the button for nothing (frame silence). Arc 44 / T3: under two pen kinds the
-        // glyph is what says which one is armed — the tool is [Tool.PEN] for both.
-        val kinds = penKinds
-        val armedKind = kinds?.armed?.invoke() ?: 0
-        // The screen's own painted glyph (arc 44 / T3) wears the corner button exactly when that
-        // kind's pen button reads as armed — [CollapsedTools.penButtonSelected]'s rule again
-        // rather than a second spelling of "is the pencil what is on the paper?". Under any other
-        // tool the button wears that tool's glyph, untouched.
-        // (Arc 49 / P4) …and on a screen with ONE pen, that pen's own painted glyph while it is
-        // armed — the same rule with no second kind, so `penButtonSelected` reads `armed == PEN`.
-        val reported = kinds?.kinds?.indices
-            ?.firstOrNull { CollapsedTools.penButtonSelected(armed, armedKind, it) }
-            ?.let { kinds.kinds[it].icon?.invoke() }
-            ?: penIcon
-                ?.takeIf { kinds == null && armed == Tool.PEN }
-                ?.invoke()
-        if (reported != null) {
-            // `knobIcon` 0 is "wearing a painted glyph" — no resource id is ever 0, so the pair
-            // (0, token) cannot be confused with any resource the button could be showing.
-            if (knobIcon == PAINTED && knobToken == reported.token) return
-            knobIcon = PAINTED
-            knobToken = reported.token
-            knob.setImageDrawable(reported.newDrawable())
-            return
-        }
-        val icon = CollapsedTools.iconFor(armed, clipboardLoaded)
-        if (icon == knobIcon) return
-        knobIcon = icon
-        knobToken = null
-        knob.setImageResource(icon)
     }
 
     /**
@@ -598,9 +551,5 @@ class CollapsedChrome(
 
     private companion object {
         const val TAG = "CollapsedChrome"
-
-        /** [knobIcon]'s stand-in for "wearing a painted glyph, not a resource one" — 0 is never a
-         *  resource id, so it cannot collide with one the button might actually be showing. */
-        const val PAINTED = 0
     }
 }

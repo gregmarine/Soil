@@ -684,3 +684,11 @@ Greg's walk in Sketch on MINI (test 31):
 |---|---|---|
 | 1 | Round at both ends on every device, so that the first mark never shifts (Greg) | `sketchsprout.md` |
 | 2 | On the Penstar eNote Mini, a dot pattern its panel does not refresh at the lift | `sketchsprout.md` |
+
+The corner mark, on the branch `corner-mark` (2027-01-01), walked by Greg on the Nomad (tests 32 to 34)
+and merged:
+
+| Step | What | Document |
+|---|---|---|
+| 1 | The corner mark in place of the armed tool's glyph on the hidden toolbar of every paper screen, on every device (Greg) | `shell.md` |
+| 2 | The quick menu behind the seedling on the Supernotes too, on trial beside the side menu (Greg) | `shell.md` |

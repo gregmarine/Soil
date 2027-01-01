@@ -181,7 +181,7 @@
     </LinearLayout>
 
     <!-- The collapsed chrome — what shows while both bars are hidden: the corner tool button at
-         top-right wearing the armed tool's glyph, and, hung under it on a tap, the mini toolbar
+         top-right wearing the corner mark, and, hung under it on a tap, the mini toolbar
          and its overflow row (buttons built in code — CollapsedChrome, :paper). The button is
          GONE while the bars show; ChromeToggle flips it with them. All three sit after every bar
          they may overlap and BEFORE openingOverlay, which stays topmost while the screen opens. -->
@@ -190,8 +190,6 @@
         style="@style/Widget.Soil.ToolbarButton"
         android:layout_gravity="top|end"
         android:layout_margin="8dp"
-        android:background="@drawable/shape_dialog_bordered"
-        android:src="@drawable/ic_pencil"
         android:visibility="gone"
         android:contentDescription="@string/collapsed_tools" />
 
