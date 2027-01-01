@@ -169,6 +169,76 @@ data class BibleWord(
     }
 }
 
+/** Where an original word stands in English: chars `[start, end)` of block [blockId]. */
+data class WordUse(val blockId: Int, val start: Int, val end: Int)
+
+/** A verse that uses a word, with the word's English in it: [found], ranges of the hit's text. */
+data class UseHit(val hit: SearchHit, val found: List<IntRange>) {
+    companion object {
+        /**
+         * [slice] as the plain line `verse.text` holds, with [uses] found in it by their
+         * addresses: the word itself, and not another that is spelled as it is ("and" is in most
+         * verses twice, and seldom from the same word).
+         */
+        fun of(slice: VerseSlice, uses: List<WordUse>): UseHit {
+            val text = StringBuilder()
+            val found = ArrayList<IntRange>()
+            for (span in slice.spans) {
+                val here = uses.filter { it.blockId == span.blockId && it.start < span.start + span.text.length && it.end > span.start }
+                val at = IntArray(here.size) { -1 }
+                var gap = text.isNotEmpty()
+                span.text.forEachIndexed { i, c ->
+                    if (c.isWhitespace()) { gap = text.isNotEmpty(); return@forEachIndexed }
+                    if (gap) text.append(' ')
+                    gap = false
+                    here.forEachIndexed { n, use -> if (at[n] < 0 && span.start + i in use.start until use.end) at[n] = text.length }
+                    text.append(c)
+                    here.forEachIndexed { n, use -> if (span.start + i == use.end - 1) found.add(at[n] until text.length) }
+                }
+            }
+            return UseHit(
+                SearchHit(slice.verseKey, slice.usfm, slice.chapter, slice.verse, text.toString()),
+                found.sortedBy { it.first },
+            )
+        }
+
+        /**
+         * The same out of the verse's plain [row] and only the [blocks] its [uses] stand in: each
+         * block's part of the verse is looked for in the verse. Null when a part is not there
+         * exactly once, and where the word stands cannot be told without the rest of the blocks.
+         */
+        fun of(row: VerseRow, blocks: Map<Int, RenderBlock>, uses: List<WordUse>): UseHit? {
+            val found = ArrayList<IntRange>()
+            for ((id, here) in uses.groupBy { it.blockId }) {
+                val block = blocks[id] ?: return null
+                val from = block.verses.firstOrNull { it.verseKey == row.verseKey }?.end ?: 0
+                val to = block.verses.firstOrNull { it.start >= from }?.start ?: block.content.length
+                val span = SliceSpan(id, from, block.content.substring(from, to))
+                val part = of(VerseSlice(row.verseKey, row.usfm, row.chapter, row.verse, listOf(span)), here)
+                val at = row.text.indexOf(part.hit.text)
+                if (at < 0 || row.text.indexOf(part.hit.text, at + 1) >= 0) return null
+                part.found.mapTo(found) { it.first + at..it.last + at }
+            }
+            return UseHit(
+                SearchHit(row.verseKey, row.usfm, row.chapter, row.verse, row.text),
+                found.sortedBy { it.first },
+            )
+        }
+    }
+}
+
+/** The verses that use one Strong's number, in reading order: at most [MAX], and the true
+ *  [total] of them. */
+data class WordUses(val strongs: String, val verses: List<UseHit>, val total: Int) {
+    val capped: Boolean get() = total > verses.size
+
+    companion object {
+        /** Most numbers stand in a handful of verses; the Greek article in more than five
+         *  thousand, which no one turns through. */
+        const val MAX = 300
+    }
+}
+
 /** One entry of the dictionary, under its Strong's number ("H7225", "G976"). */
 data class LexiconEntry(
     val strongs: String,

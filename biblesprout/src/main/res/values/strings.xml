@@ -72,9 +72,17 @@
     <string name="bible_word_derivation">Derivation</string>
     <string name="bible_word_usage">In the King James</string>
     <string name="bible_word_strongs">Strong’s number</string>
+    <!-- The word uses panel's count: the verses whose English shows the word. -->
+    <plurals name="bible_uses_count">
+        <item quantity="one">%1$d verse</item>
+        <item quantity="other">%1$d verses</item>
+    </plurals>
+    <!-- The list is capped; the count is not. %1$d = shown, %2$d = found -->
+    <string name="bible_uses_capped">First %1$d of %2$d verses</string>
     <string name="bible_loading">Loading…</string>
 
     <string name="bible_unavailable_title">Bible unavailable</string>
     <string name="bible_unavailable_body">This chapter could not be opened. Close the Bible and open it again.</string>
+    <string name="bible_uses_unavailable_body">The verses could not be read. Close the Bible and open it again.</string>
     <string name="bible_passage_unavailable_body">This passage could not be opened. Close the Bible and open it again.</string>
 </resources>

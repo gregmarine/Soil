@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pager under a list of verses (HitPager): the Search panel's and the word uses panel's. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hitPager"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/toolbar_bar_thickness"
+    android:orientation="horizontal"
+    android:gravity="center"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp"
+    android:visibility="invisible">
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/btnHitsFirst"
+        style="@style/Widget.Soil.ToolbarButton"
+        android:src="@drawable/ic_page_first"
+        android:contentDescription="@string/cd_bible_contents_first" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/btnHitsPrev"
+        style="@style/Widget.Soil.ToolbarButton"
+        android:src="@drawable/ic_page_prev"
+        android:contentDescription="@string/cd_bible_contents_prev" />
+
+    <TextView
+        android:id="@+id/hitPageLabel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:minWidth="56dp"
+        android:gravity="center"
+        android:textSize="14sp"
+        android:textColor="@color/inkBlack" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/btnHitsNext"
+        style="@style/Widget.Soil.ToolbarButton"
+        android:src="@drawable/ic_page_next"
+        android:contentDescription="@string/cd_bible_contents_next" />
+
+    <androidx.appcompat.widget.AppCompatImageButton
+        android:id="@+id/btnHitsLast"
+        style="@style/Widget.Soil.ToolbarButton"
+        android:src="@drawable/ic_page_last"
+        android:contentDescription="@string/cd_bible_contents_last" />
+</LinearLayout>

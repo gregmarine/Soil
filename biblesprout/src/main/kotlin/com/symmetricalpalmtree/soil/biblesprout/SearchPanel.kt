@@ -8,13 +8,8 @@ import android.app.Dialog
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
-import android.text.SpannableString
-import android.text.Spanned
-import android.text.style.StyleSpan
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.Window
@@ -28,9 +23,7 @@ import android.widget.TextView
 import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.content.ContextCompat
-import com.symmetricalpalmtree.soil.paper.core.DeviceButtons
 import com.symmetricalpalmtree.soil.paper.core.ListSwipe
-import com.symmetricalpalmtree.soil.paper.core.Slog
 
 /**
  * "Where does it say…?" — the reader's Search as a **side panel**: Biblesprout's
@@ -49,9 +42,8 @@ import com.symmetricalpalmtree.soil.paper.core.Slog
  * **Rows** are the verse's address in bold and two lines of its text (always two, so every row is
  * one height), the matched words bold and the text windowed to the first match
  * ([SearchSnippet]); the count line above says how many, honestly, even when the list is capped.
- * The list **paginates, it never scrolls**: rows per page from a measured row and the real body,
- * re-measured whenever the body's height changes (the IME coming and going). A one-finger
- * horizontal swipe over the body flips pages, from the dialog's own `dispatchTouchEvent`.
+ * The rows and their pages are [HitPager]'s. A one-finger horizontal swipe over the body flips
+ * pages, from the dialog's own `dispatchTouchEvent`.
  *
  * A row tap dismisses and hands the hit up. The panel keeps no state of its own: the screen hands
  * it the last results on re-open, so a search survives the panel's closing for the life of the
@@ -69,8 +61,8 @@ class SearchPanel(
 ) {
     private val listSwipe = ListSwipe(
         region = { body },
-        onFlipNext = { goToListPage(listPage + 1) },
-        onFlipPrevious = { goToListPage(listPage - 1) },
+        onFlipNext = { hits.next() },
+        onFlipPrevious = { hits.previous() },
     )
 
     private val dialog = object : Dialog(activity, R.style.Theme_Soil) {
@@ -81,20 +73,13 @@ class SearchPanel(
     }
 
     private var body: View? = null
-    private var listPage = 0
-    private var itemsPerPage = 1
-    private var rowHeightPx = 0
     private var results: SearchResults? = initial
-    /** True from [showSearching] until [showResults]: the body holds the searching word. */
-    private var searching = false
 
     private lateinit var input: EditText
     private lateinit var summary: TextView
-    private lateinit var list: LinearLayout
+    private lateinit var hits: HitPager
     private lateinit var help: View
     private lateinit var message: TextView
-    private lateinit var pager: View
-    private lateinit var pageLabel: TextView
 
     val isShowing: Boolean get() = dialog.isShowing
 
@@ -125,18 +110,19 @@ class SearchPanel(
         body = dialog.findViewById(R.id.searchBody)
         input = dialog.findViewById(R.id.searchInput)
         summary = dialog.findViewById(R.id.searchSummary)
-        list = dialog.findViewById(R.id.searchRows)
+        hits = HitPager(
+            activity, dialog, dialog.findViewById(R.id.searchRows),
+            snippet = { SearchSnippet.render(it.text, results?.tokens.orEmpty()) },
+            onPicked = { hit ->
+                dialog.dismiss()
+                onPicked(hit)
+            },
+        )
         help = dialog.findViewById(R.id.searchHelp)
         message = dialog.findViewById(R.id.searchMessage)
-        pager = dialog.findViewById(R.id.searchPager)
-        pageLabel = dialog.findViewById(R.id.searchPageLabel)
         val btnGo = dialog.findViewById<AppCompatImageButton>(R.id.btnSearchGo)
         val btnBack = dialog.findViewById<AppCompatImageButton>(R.id.btnSearchBack)
-        val btnFirst = dialog.findViewById<AppCompatImageButton>(R.id.btnSearchFirst)
-        val btnPrev = dialog.findViewById<AppCompatImageButton>(R.id.btnSearchPrev)
-        val btnNext = dialog.findViewById<AppCompatImageButton>(R.id.btnSearchNext)
-        val btnLast = dialog.findViewById<AppCompatImageButton>(R.id.btnSearchLast)
-        listOf(btnGo, btnBack, btnFirst, btnPrev, btnNext, btnLast).forEach {
+        listOf(btnGo, btnBack).forEach {
             TooltipCompat.setTooltipText(it, it.contentDescription)   // every icon button names itself
         }
 
@@ -166,18 +152,7 @@ class SearchPanel(
         }
         initial?.let { input.setText(it.query); input.setSelection(it.query.length) }
 
-        btnFirst.setOnClickListener { goToListPage(0) }
-        btnPrev.setOnClickListener { goToListPage(listPage - 1) }
-        dialog.setOnKeyListener { _, _, event -> DeviceButtons.pager(event, btnPrev, btnNext) }
-        btnNext.setOnClickListener { goToListPage(listPage + 1) }
-        btnLast.setOnClickListener { goToListPage(ContentsModel.pageCount(hitCount(), itemsPerPage) - 1) }
-
-        // Rows per page from the real body and a really-measured row — and again whenever the
-        // body's height changes, which it does every time the keyboard comes or goes.
-        list.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
-            if (bottom - top == oldBottom - oldTop) return@addOnLayoutChangeListener
-            list.post { remeasure() }
-        }
+        dialog.setOnKeyListener { _, _, event -> hits.onKey(event) }
 
         renderState()
         dialog.window?.let { Immersive.hideBars(it) }
@@ -190,22 +165,17 @@ class SearchPanel(
 
     /** The screen is looking: a word in the body, the old list gone. */
     fun showSearching() {
-        searching = true
         results = null
         summary.visibility = View.GONE
         help.visibility = View.GONE
-        list.removeAllViews()
-        pager.visibility = View.INVISIBLE
-        pageLabel.text = ""
+        hits.show(emptyList())
         message.text = activity.getString(R.string.bible_searching)
         message.visibility = View.VISIBLE
     }
 
     /** What the screen found — a list, or "No results" as a real answer. */
     fun showResults(found: SearchResults) {
-        searching = false
         results = found
-        listPage = 0
         renderState()
     }
 
@@ -221,60 +191,15 @@ class SearchPanel(
         onQuery(typed)
     }
 
-    private fun hitCount(): Int = results?.hits?.size ?: 0
-
-    /** Inflate one row, measure it at the list's real width, and return its full height in px. */
-    private fun measureRowHeightPx(): Int {
-        val sample = LayoutInflater.from(activity).inflate(R.layout.item_search_hit, list, false)
-        sample.findViewById<TextView>(R.id.searchHitRef).text = "X"
-        sample.findViewById<TextView>(R.id.searchHitText).text = "X"
-        sample.measure(
-            View.MeasureSpec.makeMeasureSpec(list.width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
-        )
-        return sample.measuredHeight
-    }
-
-    private fun remeasure() {
-        if (list.width <= 0 || list.height <= 0) return
-        if (rowHeightPx <= 0) rowHeightPx = measureRowHeightPx()
-        val bodyPx = list.height - list.paddingTop - list.paddingBottom
-        val perPage = RecentChapters.itemsPerPage(bodyPx, rowHeightPx)
-        if (perPage == itemsPerPage && list.childCount > 0) return
-        itemsPerPage = perPage
-        Slog.d(TAG) { "measured: rows/page=$itemsPerPage body=${bodyPx}px" }
-        renderState()
-    }
-
-    private fun goToListPage(page: Int) {
-        val clamped = ContentsModel.clampPage(page, ContentsModel.pageCount(hitCount(), itemsPerPage))
-        if (clamped == listPage) return   // a tap at a bound is a no-op (never a disabled look on e-ink)
-        listPage = clamped
-        renderState()
-    }
-
-    /** The body from [results]: the help, "No results", or a page of rows. */
+    /** The body from [results]: the help, "No results", or the rows. */
     private fun renderState() {
         val found = results
-        // The keyboard going down on submit resizes the body and lands here through the
-        // remeasure; the word on screen is "Searching…", and it stays until an answer.
-        if (found == null && searching) return
-        list.removeAllViews()
-        if (found == null) {
+        hits.show(found?.hits.orEmpty())
+        help.visibility = if (found == null) View.VISIBLE else View.GONE
+        if (found == null || found.hits.isEmpty()) {
             summary.visibility = View.GONE
-            message.visibility = View.GONE
-            help.visibility = View.VISIBLE
-            pager.visibility = View.INVISIBLE
-            pageLabel.text = ""
-            return
-        }
-        help.visibility = View.GONE
-        if (found.hits.isEmpty()) {
-            summary.visibility = View.GONE
-            message.text = activity.getString(R.string.bible_search_none, found.query)
-            message.visibility = View.VISIBLE
-            pager.visibility = View.INVISIBLE
-            pageLabel.text = ""
+            message.visibility = if (found == null) View.GONE else View.VISIBLE
+            message.text = found?.let { activity.getString(R.string.bible_search_none, it.query) }
             return
         }
         message.visibility = View.GONE
@@ -284,38 +209,5 @@ class SearchPanel(
             activity.resources.getQuantityString(R.plurals.bible_search_count, found.total, found.total, found.query)
         }
         summary.visibility = View.VISIBLE
-
-        val pageCount = ContentsModel.pageCount(found.hits.size, itemsPerPage)
-        listPage = ContentsModel.clampPage(listPage, pageCount)
-        val start = listPage * itemsPerPage
-        val end = minOf(start + itemsPerPage, found.hits.size)
-        val inflater = LayoutInflater.from(activity)
-        for (hit in found.hits.subList(start, end)) {
-            val row = inflater.inflate(R.layout.item_search_hit, list, false)
-            row.findViewById<TextView>(R.id.searchHitRef).text = hit.label
-            row.findViewById<TextView>(R.id.searchHitText).text = emphasised(hit.text, found.tokens)
-            row.setOnClickListener {
-                dialog.dismiss()
-                onPicked(hit)
-            }
-            list.addView(row)
-        }
-        pageLabel.text = activity.getString(R.string.bible_page_indicator, listPage + 1, pageCount)
-        pager.visibility = if (pageCount > 1) View.VISIBLE else View.INVISIBLE
-    }
-
-    /** The snippet with its matches in bold. */
-    private fun emphasised(text: String, tokens: List<String>): CharSequence {
-        val rendered = SearchSnippet.render(text, tokens)
-        if (rendered.bold.isEmpty()) return rendered.text
-        val span = SpannableString(rendered.text)
-        for (range in rendered.bold) {
-            span.setSpan(StyleSpan(Typeface.BOLD), range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        return span
-    }
-
-    private companion object {
-        const val TAG = "SearchPanel"
     }
 }

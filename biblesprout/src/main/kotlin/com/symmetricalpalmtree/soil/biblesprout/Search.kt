@@ -248,8 +248,10 @@ object SearchSnippet {
         return out
     }
 
-    fun render(text: String, tokens: List<String>): Rendered {
-        val found = matches(text, tokens)
+    fun render(text: String, tokens: List<String>): Rendered = window(text, matches(text, tokens))
+
+    /** [text] windowed to the first of [found], its ranges to embolden, in text order. */
+    fun window(text: String, found: List<IntRange>): Rendered {
         val first = found.firstOrNull()?.first ?: 0
         if (first <= LEAD_CHARS) return Rendered(text, found)
         // Cut at a word boundary at most LEAD_CHARS before the first match, and say so.

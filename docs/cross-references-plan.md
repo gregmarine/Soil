@@ -225,7 +225,8 @@ order among themselves.
 | Phase | Standing |
 |---|---|
 | 1 | Done 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI. Added at the walk, and walked on the Nomad: the pen's hold and its taps do in the Bible what the finger's do, on every device |
-| 2 to 12 | Not begun |
+| 2 | Built 2027-01-01: tests and both builds green, checked over adb on the Nomad and MINI. Greg's walk is not done |
+| 3 to 12 | Not begun |
 
 **Learned in phase 1**
 
@@ -236,3 +237,11 @@ order among themselves.
 - For phase 3: a verse number is told from a word already; `ReaderView.wordAt` is null on one.
 - The Nomad ran release builds only. The debug Soil and Bible now sit beside them, with a library of
   their own that has not been set up. Installing it cleared the default home (`building.md`).
+
+**Learned in phase 2**
+
+- "Back comes back" is to the list: a verse opens in a second reader over it, where a search hit turns
+  the reader it was asked from.
+- A cursor counts every row its statement could give before it gives one, so a cap belongs in the SQL.
+- The Greek article takes 0.8 s to open on MINI in a debug build; the widest other word tried, 0.2 s
+  on the Nomad.

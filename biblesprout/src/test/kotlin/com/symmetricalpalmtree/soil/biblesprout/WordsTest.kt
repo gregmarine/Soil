@@ -71,6 +71,40 @@ class WordsTest {
         assertEquals(listOf(4, 9, 6), listOf(spot.start, spot.end, spot.offset))
     }
 
+    @Test
+    fun `a use is the word at its address, in the verse as one line`() {
+        val slice = VerseSlice("X".length, "PSA", 51, 1, listOf(SliceSpan(2, 1, " and light  and"), SliceSpan(3, 0, " life, and breath ")))
+        val use = UseHit.of(slice, listOf(WordUse(3, 7, 17), WordUse(2, 13, 16)))
+        assertEquals("and light and life, and breath", use.hit.text)
+        assertEquals(listOf("and", "and breath"), use.found.map { use.hit.text.substring(it.first, it.last + 1) })
+        assertEquals(listOf(10, 20), use.found.map { it.first })
+    }
+
+    @Test
+    fun `a use in another verse of the same block is not this one's`() {
+        val slice = VerseSlice(1, "GEN", 1, 1, listOf(SliceSpan(5, 10, "the earth")))
+        assertEquals(emptyList<IntRange>(), UseHit.of(slice, listOf(WordUse(5, 2, 5), WordUse(5, 30, 35))).found)
+    }
+
+    @Test
+    fun `a use is found in the plain verse from its own block alone`() {
+        val row = VerseRow(v2, "PSA", 51, 2, "Wash me clean and wash me white")
+        val blocks = mapOf(
+            5 to psalm[4],
+            6 to RenderBlock(6, "q2", v2, " clean and wash me white 3 For I", listOf(VerseMark(25, 26, v2 + 1, 3))),
+        )
+        val use = UseHit.of(row, blocks, listOf(WordUse(6, 11, 15), WordUse(5, 9, 13)))!!
+        assertEquals(row.text, use.hit.text)
+        assertEquals(listOf(0..3, 18..21), use.found)
+    }
+
+    @Test
+    fun `a line its verse says twice is not guessed at`() {
+        val row = VerseRow(v1, "PSA", 51, 1, "O God. O God.")
+        val blocks = mapOf(7 to RenderBlock(7, "q1", v1, "O God.", emptyList()))
+        assertNull(UseHit.of(row, blocks, listOf(WordUse(7, 2, 5))))
+    }
+
     private fun word(start: Int, end: Int) = BibleWord(start, end, "", null, null, null, null)
 
     @Test

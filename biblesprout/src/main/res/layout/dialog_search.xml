@@ -158,48 +158,6 @@
             android:layout_height="1dp"
             android:background="@color/inkBlack" />
 
-        <LinearLayout
-            android:id="@+id/searchPager"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/toolbar_bar_thickness"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:paddingStart="8dp"
-            android:paddingEnd="8dp"
-            android:visibility="invisible">
-
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnSearchFirst"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:src="@drawable/ic_page_first"
-                android:contentDescription="@string/cd_bible_contents_first" />
-
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnSearchPrev"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:src="@drawable/ic_page_prev"
-                android:contentDescription="@string/cd_bible_contents_prev" />
-
-            <TextView
-                android:id="@+id/searchPageLabel"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minWidth="56dp"
-                android:gravity="center"
-                android:textSize="14sp"
-                android:textColor="@color/inkBlack" />
-
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnSearchNext"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:src="@drawable/ic_page_next"
-                android:contentDescription="@string/cd_bible_contents_next" />
-
-            <androidx.appcompat.widget.AppCompatImageButton
-                android:id="@+id/btnSearchLast"
-                style="@style/Widget.Soil.ToolbarButton"
-                android:src="@drawable/ic_page_last"
-                android:contentDescription="@string/cd_bible_contents_last" />
-        </LinearLayout>
+        <include layout="@layout/view_hit_pager" />
     </LinearLayout>
 </FrameLayout>

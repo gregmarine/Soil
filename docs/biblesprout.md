@@ -78,6 +78,24 @@ until it is asked.
 - **The hold** is `ListSwipe`'s, in `:paper`: the same still finger its tap is made of, after the
   system's long-press time. What follows it is no tap and no swipe.
 
+### Every verse that uses it
+
+The Strong's number at the foot of the panel is underlined, and opens every verse that uses the word
+(2027-01-01): the Search panel's shape, titled with the root word and the number, in reading order,
+a verse once however often it uses it.
+
+- **At most 300**, and the line under the title says so: "First 300 of 5364 verses" for the Greek
+  article. The count is of verses whose English **shows** the word; the source holds no others.
+- **The word's own English is bold**, found by its address and not by its spelling: the "and" that
+  is this word, and not the one beside it.
+- **A verse opens over the list**, in a second reader on that verse's page, and is a recent as a
+  search hit is. Back, or a swipe up, comes back to the list on the page it was left on.
+- **Only the blocks the word stands in are read** (`BibleDatabase.usesOf`): reading whole chapters
+  took a second on the Nomad, for a word met in two hundred of them. Each block's part of a verse is
+  looked for in the verse's plain text; the 19 lines in the whole Bible that their verse says twice
+  are told apart by reading the chapter.
+- `HitPager` is the rows and the pager of both this panel (`WordUsesPanel`) and Search.
+
 Full chapter, in a passage, is the book icon on the bar as it is in the column.
 
 ## The pen

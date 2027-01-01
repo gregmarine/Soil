@@ -2,6 +2,7 @@ package com.symmetricalpalmtree.soil.biblesprout
 
 import com.symmetricalpalmtree.soil.bibleref.*
 
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import java.io.Closeable
 
@@ -53,15 +54,19 @@ class BibleDatabase private constructor(
      * breaks) in reading order, each carrying its verse-number spans — the rich
      * layer the formatted reader renders. `usfm` is the book code (e.g. "PSA").
      */
-    fun blocksForChapter(usfm: String, chapter: Int): List<RenderBlock> {
+    fun blocksForChapter(usfm: String, chapter: Int): List<RenderBlock> =
+        blocksWhere("b.usfm = ? AND b.chapter = ?", arrayOf(usfm, chapter.toString()))
+
+    /** The blocks [where] picks out of `block b`, in reading order, with their verse marks. */
+    private fun blocksWhere(where: String, args: Array<String>?): List<RenderBlock> {
         val markers = HashMap<Int, MutableList<VerseMark>>()
         db.rawQuery(
             """
             SELECT vm.block_id, vm.start, vm.end, vm.verse_key, vm.number
             FROM verse_marker vm JOIN block b ON b.id = vm.block_id
-            WHERE b.usfm = ? AND b.chapter = ?
+            WHERE $where
             """.trimIndent(),
-            arrayOf(usfm, chapter.toString()),
+            args,
         ).use { c ->
             while (c.moveToNext()) {
                 markers.getOrPut(c.getInt(0)) { mutableListOf() }
@@ -70,8 +75,8 @@ class BibleDatabase private constructor(
         }
         val out = ArrayList<RenderBlock>()
         db.rawQuery(
-            "SELECT id, kind, start_key, content FROM block WHERE usfm = ? AND chapter = ? ORDER BY id",
-            arrayOf(usfm, chapter.toString()),
+            "SELECT b.id, b.kind, b.start_key, b.content FROM block b WHERE $where ORDER BY b.id",
+            args,
         ).use { c ->
             while (c.moveToNext()) {
                 val id = c.getInt(0)
@@ -167,13 +172,11 @@ class BibleDatabase private constructor(
             "SELECT verse_key, usfm, chapter, verse, text FROM verse " +
                 "WHERE verse_key BETWEEN ? AND ? ORDER BY verse_key",
             arrayOf(startKey.toString(), endKey.toString()),
-        ).use { c ->
-            while (c.moveToNext()) {
-                out.add(VerseRow(c.getInt(0), c.getString(1), c.getInt(2), c.getInt(3), c.getString(4)))
-            }
-        }
+        ).use { c -> while (c.moveToNext()) out.add(c.verseRow()) }
         return out
     }
+
+    private fun Cursor.verseRow() = VerseRow(getInt(0), getString(1), getInt(2), getInt(3), getString(4))
 
     /** The verses whose key falls in `[startKey, endKey]`, in reading order, as [VerseSlice]s: the
      *  passage view's text. */
@@ -222,6 +225,50 @@ class BibleDatabase private constructor(
             }
         }
         return out
+    }
+
+    /**
+     * Every verse whose English shows the original word [strongs], in reading order, the first
+     * [WordUses.MAX] of them, each with the word's own English found in it. A verse that uses it
+     * twice is here once. The source holds only words with English of their own, so the count is
+     * of verses that show the word.
+     */
+    fun usesOf(strongs: String): WordUses {
+        val total = db.rawQuery("SELECT COUNT(DISTINCT verse_key) FROM word WHERE strongs = ?", arrayOf(strongs))
+            .use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        // By verse, and the verses in order. Bounded in the statement: a cursor counts every row
+        // it could give, and the article has ten thousand.
+        val uses = LinkedHashMap<Int, MutableList<WordUse>>()
+        db.rawQuery(
+            "SELECT verse_key, block_id, start, end FROM word WHERE strongs = ?1 AND verse_key IN " +
+                "(SELECT DISTINCT verse_key FROM word WHERE strongs = ?1 ORDER BY verse_key LIMIT ${WordUses.MAX}) " +
+                "ORDER BY verse_key",
+            arrayOf(strongs),
+        ).use { c ->
+            while (c.moveToNext()) {
+                uses.getOrPut(c.getInt(0)) { ArrayList(2) }.add(WordUse(c.getInt(1), c.getInt(2), c.getInt(3)))
+            }
+        }
+        // Only the blocks the word stands in are read, in one go: whole chapters, for a word met
+        // in two hundred of them, took a second. Keys and ids are the source's own integers.
+        val ids = uses.values.flatMapTo(LinkedHashSet()) { at -> at.map { it.blockId } }
+        val blocks = blocksWhere("b.id IN (${ids.joinToString(",")})", null).associateBy { it.id }
+        val verses = ArrayList<UseHit>(uses.size)
+        db.rawQuery(
+            "SELECT verse_key, usfm, chapter, verse, text FROM verse " +
+                "WHERE verse_key IN (${uses.keys.joinToString(",")}) ORDER BY verse_key",
+            null,
+        ).use { c ->
+            while (c.moveToNext()) {
+                val row = c.verseRow()
+                val at = uses.getValue(row.verseKey)
+                val hit = UseHit.of(row, blocks, at)
+                    // A line the verse says twice: its whole run of blocks says which one it is.
+                    ?: slicesForRange(row.verseKey, row.verseKey).firstOrNull()?.let { UseHit.of(it, at) }
+                if (hit != null) verses.add(hit)
+            }
+        }
+        return WordUses(strongs, verses, total)
     }
 
     // --- an earlier arc: search ------------------------------------------------

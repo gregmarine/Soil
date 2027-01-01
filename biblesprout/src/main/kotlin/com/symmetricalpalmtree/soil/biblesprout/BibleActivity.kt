@@ -137,6 +137,13 @@ class BibleActivity : AppCompatActivity() {
     private var wordPopup: WordPopup? = null
     private var readingWord = false
 
+    /** The verses that use a word, while they are up, and the latch while they are being read. */
+    private var usesPanel: WordUsesPanel? = null
+    private var gatheringUses = false
+
+    /** A verse of that list is being opened over this reader, until this one is back. */
+    private var openingUse = false
+
     /** True while a chapter is being built. The latch that makes a fast flip drop, not queue. */
     private var loading = false
 
@@ -306,6 +313,7 @@ class BibleActivity : AppCompatActivity() {
         searchPanel?.dismiss()
         footnotePopup?.dismiss()
         wordPopup?.dismiss()
+        usesPanel?.dismiss()
         binding.root.removeCallbacks(showLoading)
         loader.close()
         // The position writer drains its pending write first (it runs on Main, past this
@@ -322,6 +330,7 @@ class BibleActivity : AppCompatActivity() {
      *  continues to the views and every button keeps its tap. */
     override fun onResume() {
         super.onResume()
+        openingUse = false
         chrome.follow()
     }
 
@@ -911,7 +920,7 @@ class BibleActivity : AppCompatActivity() {
      * the word nor where.
      */
     private fun onPagePress(x: Float, y: Float) {
-        if (loading || readingWord || wordPopup != null) return
+        if (loading || readingWord || gatheringUses || wordPopup != null) return
         val page = readerView.page ?: return
         val spot = readerView.wordAt(x, y) ?: return
         readingWord = true
@@ -927,9 +936,45 @@ class BibleActivity : AppCompatActivity() {
             if (study == null || readerView.page !== page || isFinishing || isDestroyed) return@launch
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
             Slog.d(TAG) { "word: entry=${study.entry != null} in ${SystemClock.elapsedRealtime() - began} ms" }
-            wordPopup = WordPopup(this@BibleActivity, onScreen(spot.line), study) { wordPopup = null }
-                .also { it.show() }
+            wordPopup = WordPopup(
+                this@BibleActivity, onScreen(spot.line), study,
+                onDismissed = { wordPopup = null },
+                onStrongs = { number -> openUses(number, study.entry?.lemma) },
+            ).also { it.show() }
         }
+    }
+
+    /** Every verse that uses the word numbered [strongs], read on IO and then shown, in a
+     *  [WordUsesPanel]. **Counts and durations only** in the log, never the word. */
+    private fun openUses(strongs: String, lemma: String?) {
+        if (usesPanel != null || gatheringUses) return
+        gatheringUses = true
+        lifecycleScope.launch {
+            val began = SystemClock.elapsedRealtime()
+            val read = withContext(Dispatchers.IO) { runCatching { loader.withDatabase { db -> db.usesOf(strongs) } } }
+            gatheringUses = false
+            if (isFinishing || isDestroyed) return@launch
+            val uses = read.getOrElse { e ->
+                Log.w(TAG, "a word's verses could not be read: ${e.javaClass.simpleName}")
+                Dialogs.problem(this@BibleActivity, R.string.bible_unavailable_title, R.string.bible_uses_unavailable_body)
+                return@launch
+            }
+            Slog.d(TAG) { "uses: ${uses.verses.size} of ${uses.total} in ${SystemClock.elapsedRealtime() - began} ms" }
+            usesPanel = WordUsesPanel(
+                this@BibleActivity, uses, lemma,
+                onDismissed = { usesPanel = null },
+                onPicked = ::openUse,
+            ).also { it.show() }
+        }
+    }
+
+    /** A verse of the list, on its own page of its chapter as a search hit is, but in a second
+     *  instance over this one, so Back comes back to the list. */
+    private fun openUse(hit: SearchHit) {
+        if (openingUse) return
+        openingUse = true
+        recordRecent(hit.ref)
+        openChapterOver(hit.ref, hit.verse)
     }
 
     // --- the passage's doors ------------------------------------------------
@@ -938,11 +983,16 @@ class BibleActivity : AppCompatActivity() {
      *  range's verse, so Back comes back to the passage. */
     private fun openFullChapter() {
         val pages = passage ?: return
+        openChapterOver(pages.openAt, pages.openVerse)
+    }
+
+    /** [ref] on the page carrying [verse], one screen further, as [openPassageOver] is. */
+    private fun openChapterOver(ref: ChapterRef, verse: Int) {
         startActivity(
             Intent(this, BibleActivity::class.java)
-                .putExtra(EXTRA_USFM, pages.openAt.usfm)
-                .putExtra(EXTRA_CHAPTER, pages.openAt.chapter)
-                .putExtra(EXTRA_VERSE, pages.openVerse)
+                .putExtra(EXTRA_USFM, ref.usfm)
+                .putExtra(EXTRA_CHAPTER, ref.chapter)
+                .putExtra(EXTRA_VERSE, verse)
                 .putExtra(EXTRA_OWN, true),
         )
     }

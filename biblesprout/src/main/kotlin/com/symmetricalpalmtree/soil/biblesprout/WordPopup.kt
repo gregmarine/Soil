@@ -1,6 +1,7 @@
 package com.symmetricalpalmtree.soil.biblesprout
 
 import android.app.Activity
+import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.BidiFormatter
@@ -17,7 +18,7 @@ import kotlin.math.roundToInt
 /**
  * The original word behind a pressed one, in an [AnchoredPanel] by its line: the English it
  * became, which is often more than the word pressed ("In the beginning"), the form that stands in
- * the verse, its parsing, and its Strong's entry. Biblesprout's panel, without its commentary
+ * the verse, its parsing, and its Strong's entry, whose number opens every verse that uses it. Biblesprout's panel, without its commentary
  * button. Hebrew quoted in English is kept from turning the line round: every view reads left to
  * right, and the Hebrew is wrapped as its own run.
  */
@@ -27,6 +28,8 @@ class WordPopup(
     anchor: Rect,
     private val study: WordStudy,
     onDismissed: () -> Unit,
+    /** The Strong's number was tapped; the panel has dismissed itself first. */
+    private val onStrongs: (String) -> Unit,
 ) {
     private val box = AnchoredPanel(activity, anchor, WIDTH_DP, onDismissed)
     private val black = ContextCompat.getColor(activity, R.color.inkBlack)
@@ -48,7 +51,7 @@ class WordPopup(
         val details = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
         fun section(label: Int, body: String?, size: Float = TEXT_SP) {
             if (body.isNullOrBlank()) return
-            details.addView(text(activity.getString(label), LABEL_SP, bold).apply { setPadding(0, dp(8f), 0, 0) })
+            details.addView(heading(label))
             details.addView(text(body, size))
         }
         section(R.string.bible_word_parsing, word.parsing)
@@ -60,7 +63,21 @@ class WordPopup(
         section(R.string.bible_word_definition, entry?.definition)
         section(R.string.bible_word_derivation, entry?.derivation)
         section(R.string.bible_word_usage, entry?.usage)
-        section(R.string.bible_word_strongs, word.strongs)
+        word.strongs?.let { number ->
+            details.addView(heading(R.string.bible_word_strongs))
+            // Underlined as every link on the page is, with room round it for a finger.
+            details.addView(
+                text(number, TEXT_SP).apply {
+                    paintFlags = paintFlags or Paint.UNDERLINE_TEXT_FLAG
+                    setPadding(0, dp(4f), dp(28f), dp(16f))
+                    setOnClickListener {
+                        dismiss()
+                        onStrongs(number)
+                    }
+                },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT),
+            )
+        }
         // A few entries are longer than the glass: the details scroll, the word above them stays.
         panel.addView(
             ScrollView(activity).apply {
@@ -73,6 +90,9 @@ class WordPopup(
     }
 
     fun dismiss() = box.dismiss()
+
+    private fun heading(words: Int) =
+        text(activity.getString(words), LABEL_SP, bold).apply { setPadding(0, dp(8f), 0, 0) }
 
     private fun text(words: String, size: Float, face: Typeface = serif) = TextView(activity).apply {
         text = words
