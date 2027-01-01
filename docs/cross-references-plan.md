@@ -226,7 +226,8 @@ order among themselves.
 |---|---|
 | 1 | Done 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI. Added at the walk, and walked on the Nomad: the pen's hold and its taps do in the Bible what the finger's do, on every device |
 | 2 | Done 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI |
-| 3 to 12 | Not begun |
+| 3 | Built 2027-01-01: tests and both builds green, tried over adb on the Nomad and MINI. Not yet walked |
+| 4 to 12 | Not begun |
 
 **Learned in phase 1**
 
@@ -245,3 +246,12 @@ order among themselves.
 - A cursor counts every row its statement could give before it gives one, so a cap belongs in the SQL.
 - The Greek article takes 0.8 s to open on MINI in a debug build; the widest other word tried, 0.2 s
   on the Nomad.
+
+**Learned in phase 3**
+
+- Proposed by the build, for the walk: the mark is a line under the verse, and one tap on an ✕ on the
+  top bar, there only while verses are picked, clears them.
+- 116 titled psalms, and Zechariah 12, never showed a number for verse 1. They do now.
+- For phases 5 and 6: `VersePicks.passages(verseRuns(), picked)` is the picks as a reference, empty for none.
+- The Nomad's debug Soil has no library, so nothing that asks Soil can be walked there: Copy is refused.
+  Phase 4 on needs it set up, and its recovery key written down by Greg.

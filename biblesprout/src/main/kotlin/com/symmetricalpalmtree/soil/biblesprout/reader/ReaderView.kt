@@ -4,6 +4,7 @@ import com.symmetricalpalmtree.soil.bibleref.*
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.Rect
 import android.text.StaticLayout
 import android.util.AttributeSet
@@ -13,9 +14,10 @@ import kotlin.math.roundToInt
 
 /**
  * One rendered reader page: body text plus, on a chapter's first page, its heading — and, since
- * an earlier arc, the [marks] a finger can land on, as char offsets into [body]'s text. A passage page
- * carries none (it flows its verses without `\r` lines and callers). [sources] says where the
- * page's words stand in the source, in the same offsets, and both views carry them.
+ * an earlier arc, the [marks] a finger can land on, as char offsets into [body]'s text. A passage
+ * page's are its verse numbers alone (it flows its verses without `\r` lines and callers).
+ * [sources] says where the page's words stand in the source and [verses] where its verses stand
+ * on the page, in the same offsets, and both views carry them.
  */
 class ReaderPage(
     val body: StaticLayout,
@@ -23,6 +25,7 @@ class ReaderPage(
     val number: StaticLayout? = null,
     val marks: List<PageMark> = emptyList(),
     val sources: List<SourceSpan> = emptyList(),
+    val verses: List<VerseSpan> = emptyList(),
 )
 
 /**
@@ -39,10 +42,10 @@ class WordSpot(val blockId: Int, val start: Int, val end: Int, val offset: Int, 
  *
  * **It repaints only when the page actually changes** ([show] is the one door,
  * and an identical page is a no-op): a surface that invalidates itself on e-ink
- * ghosts, and every needless frame is a visible flash.
+ * ghosts, and every needless frame is a visible flash. The one other thing it draws is a line
+ * under the picked verses ([mark]), over the page as it was laid out.
  *
- * Ported from Biblesprout (`reader/ReaderView.kt`), minus the highlight
- * underlines — this reader stores no highlights. Added the hit test
+ * Ported from Biblesprout (`reader/ReaderView.kt`), minus the stored highlights. Added the hit test
  * ([markAt]): the offset under a finger is asked of the very layout that was
  * drawn, so what looks tappable is tappable.
  */
@@ -66,12 +69,50 @@ class ReaderView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         invalidate()
     }
 
+    /** The picked verses, by key. */
+    private var picked: Set<Int> = emptySet()
+    private val pickLine = Paint().apply { color = ReaderTypography.BLACK }
+    private val pickDrop = dp(6f)
+    private val pickThickness = dp(2f)
+
+    /** Underlines [picked], repainting only if what is on this page changes by it. */
+    fun mark(picked: Set<Int>) {
+        if (this.picked == picked) return
+        val changed = page?.verses.orEmpty().any { (it.verseKey in picked) != (it.verseKey in this.picked) }
+        this.picked = picked
+        if (changed) invalidate()
+    }
+
     fun readingWidth(): Int = width - horizontalPad * 2
     fun readingHeight(): Int = height - verticalPad * 2
 
     /** Where the body starts below the top pad: under the heading stack on a first page. */
     private fun bodyTop(p: ReaderPage): Int =
         if (p.title != null && p.number != null) p.title.height + gap1 + p.number.height + gap2 else 0
+
+    /**
+     * The verse whose number was tapped at ([x], [y]) in this view's coordinates, or null. A
+     * number is smaller than a fingertip, so a tap near one is a tap on it; [markAt] goes first.
+     */
+    fun verseNumberAt(x: Float, y: Float): Int? {
+        val p = page ?: return null
+        val top = verticalPad + bodyTop(p)
+        val boxes = p.marks.filterIsInstance<PageMark.Number>().map { mark ->
+            val line = p.body.getLineForOffset(mark.start)
+            NumberBox(
+                mark.verseKey,
+                left = horizontalPad + p.body.getPrimaryHorizontal(mark.start),
+                top = (top + p.body.getLineTop(line)).toFloat(),
+                right = horizontalPad + endOf(p.body, line, mark.end),
+                bottom = (top + p.body.getLineBottom(line)).toFloat(),
+            )
+        }
+        return PageMarks.numberAt(boxes, x, y, dp(NUMBER_ROOM_X_DP).toFloat(), dp(NUMBER_ROOM_Y_DP).toFloat())
+    }
+
+    /** Where char [end] begins on [line], or the line's own end when it is on the next. */
+    private fun endOf(body: StaticLayout, line: Int, end: Int): Float =
+        if (body.getLineForOffset(end) == line) body.getPrimaryHorizontal(end) else body.getLineRight(line)
 
     /**
      * The tappable mark under ([x], [y]) in this view's coordinates, or null — a cross-reference
@@ -119,8 +160,7 @@ class ReaderView @JvmOverloads constructor(context: Context, attrs: AttributeSet
         val at = if (localX < body.getPrimaryHorizontal(boundary)) boundary - 1 else boundary
         val end = body.getLineVisibleEnd(line)
         if (at < body.getLineStart(line) || at >= end) return null
-        val right = if (body.getLineForOffset(end) == line) body.getPrimaryHorizontal(end) else body.getLineRight(line)
-        if (localX > right) return null
+        if (localX > endOf(body, line, end)) return null
         return PageWords.at(p.sources, body.text, at) { lineRect(p, line) }
     }
 
@@ -146,7 +186,19 @@ class ReaderView @JvmOverloads constructor(context: Context, attrs: AttributeSet
             y += p.number.height + gap2
         }
         drawAt(canvas, p.body, y)
+        for (span in p.verses) if (span.verseKey in picked) underline(canvas, p.body, span, y)
         canvas.restore()
+    }
+
+    /** One line under each printed line of [span], from its first letter to its last. */
+    private fun underline(canvas: Canvas, body: StaticLayout, span: VerseSpan, y: Int) {
+        for (line in body.getLineForOffset(span.start)..body.getLineForOffset(span.end - 1)) {
+            val start = maxOf(span.start, body.getLineStart(line))
+            val end = minOf(span.end, body.getLineVisibleEnd(line))
+            if (end <= start) continue // a stanza's blank line
+            val top = (y + body.getLineBaseline(line) + pickDrop).toFloat()
+            canvas.drawRect(body.getPrimaryHorizontal(start), top, endOf(body, line, end), top + pickThickness, pickLine)
+        }
     }
 
     private fun drawAt(canvas: Canvas, layout: StaticLayout, y: Int) {
@@ -162,4 +214,10 @@ class ReaderView @JvmOverloads constructor(context: Context, attrs: AttributeSet
 
     /** A finger is wider than a glyph: a tap a little past a line's edge still counts. */
     private val SLOP_PX get() = dp(8f).toFloat()
+
+    private companion object {
+        /** The room round a verse's number that is still the number. */
+        const val NUMBER_ROOM_X_DP = 16f
+        const val NUMBER_ROOM_Y_DP = 8f
+    }
 }

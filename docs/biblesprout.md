@@ -96,13 +96,39 @@ a verse once however often it uses it.
   are told apart by reading the chapter.
 - `HitPager` is the rows and the pager of both this panel (`WordUsesPanel`) and Search.
 
+## Picking verses
+
+A tap on a verse's number picks the verse, by the finger or the pen, in a chapter and in a passage
+(2027-01-01). `VersePicks` is the rule, and `ReaderView` the mark.
+
+- **The taps.** The first picks one verse. A tap past either end reaches that verse and takes
+  everything between; a tap on a picked verse lets it go, which is how a gap is made; a tap in a gap
+  picks that verse alone. In a passage "between" is what the passage shows, and no more.
+- **The mark** is a line under the verse, its number and every word of it, over the pages it runs
+  on to. It is drawn over the page as it was laid out: nothing moves, and the page is drawn again only when
+  something on it changed.
+- **The number has room round it**, 16 dp at the sides and 8 dp above and below its line, and the nearest number
+  wins. A footnote's `*` and a cross-reference go first. A word inside that room still opens its
+  panel on a hold.
+- **Picks outlive** a page turn, the toolbars going and coming back, and a Copy. Another chapter or
+  another passage starts with none. They are the screen's: a second reader over this one has its own.
+- **Clear**, an ✕ at the start of the top bar's end group, lets them all go. It is there only while
+  verses are picked, so it also says so when the picked ones are on another page.
+- **Copy** takes the picked verses, and with none what it always did. Neighbours are one range, also
+  over a number the BSB leaves out (John 5:3–5) and across a chapter's end inside one range. A clip's
+  wire holds 512 characters, some thirty separate ranges; past that Copy says it did not copy.
+- **A titled psalm's verse 1 is numbered** where its words begin. The source sets that number in the
+  title, where it was cut out and shown nowhere, in 116 psalms and in Zechariah 12, so the verse
+  could not be picked.
+
 Full chapter, in a passage, is the book icon on the bar as it is in the column.
 
 ## The pen
 
 In the Bible the pen does the same on every device (Greg, 2027-01-01): what it does on MINI it does
 on a Supernote, which only adds the finger. So a pen's tap opens a footnote and a cross-reference,
-its double-tap on blank paper hides and shows the toolbars, and its hold opens a word. A hand
+a tap on a verse's number picks it, its double-tap on blank paper hides and shows the toolbars, and
+its hold opens a word. A hand
 resting on the glass spoils none of them. Its drags turn no pages, on MINI or anywhere. This is the
 Bible alone for now; the other apps are as they were.
 
@@ -120,7 +146,7 @@ reader. There is no Rebuild door here: Soil's Settings has one for the whole ind
 
 ## Copy
 
-Copy, on the top bar, puts the passage on screen, or the chapter being read as a whole chapter,
+Copy, on the top bar, puts the picked verses, or with none picked the passage on screen, or the chapter being read as a whole chapter,
 on Soil's clipboard in the `bible` slot with its verses (`clipboard.md`). The reader stays. A
 label longer than a clip may carry (200 characters) is cut with "…" on the clip, the verses keep
 it whole; a clip a paste could not read is never written, and the copy-failed dialog says so.

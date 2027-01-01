@@ -6,6 +6,7 @@ import android.content.Context
 import android.util.Log
 import com.symmetricalpalmtree.soil.biblesprout.reader.Atom
 import com.symmetricalpalmtree.soil.biblesprout.reader.ChapterPaginator
+import com.symmetricalpalmtree.soil.biblesprout.reader.NumberAtom
 import com.symmetricalpalmtree.soil.biblesprout.reader.ReaderPage
 import com.symmetricalpalmtree.soil.biblesprout.reader.ReaderTypography
 import com.symmetricalpalmtree.soil.biblesprout.reader.WordSpot
@@ -28,6 +29,9 @@ class ChapterPages(
     val footnotesById: Map<Int, Footnote> = emptyMap(),
     val noteLinks: Map<Int, List<XrefLink>> = emptyMap(),
 ) {
+    /** The chapter's verses as the one run [VersePicks] works over. */
+    val verseRuns: List<List<Int>> = listOf(pages.flatten().filterIsInstance<NumberAtom>().map { it.verseKey })
+
     val size: Int get() = pages.size
     val usfm: String get() = ref.usfm
     val chapter: Int get() = ref.chapter
@@ -192,8 +196,9 @@ class ChapterLoader(private val context: Context) {
         )
         check(pages.isNotEmpty()) { "no pages for ${ref.usfm} ${ref.chapter}" }
         // Lay every page out here, on IO: a page turn then costs one invalidate on Main.
+        val running = ChapterPaginator.runningVerses(pages)
         val rendered = pages.mapIndexed { index, page ->
-            typo.bodyPage(page, width, if (index == 0) heading else null)
+            typo.bodyPage(page, width, running[index], if (index == 0) heading else null)
         }
         val noteLinks = xrefs.filter { it.fromNote }
             .groupBy({ it.sourceId }, { XrefLink(it.start, it.end, it.targetStartKey, it.targetEndKey) })

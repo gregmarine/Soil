@@ -82,26 +82,42 @@ class ReaderTypography(context: Context) : BodyMeasurer {
     private val indentUnit = dp(22f)
     private val paraIndent = dp(18f)
 
-    /** A built page body: the text, and — when asked for — the tappable spans in it and where
-     *  its words stand in the source. */
-    private class Built(val text: SpannableStringBuilder, val marks: List<PageMark>, val sources: List<SourceSpan>)
+    /** A built page body: the text, and — when asked for — the tappable spans in it, where its
+     *  words stand in the source and where its verses stand on it. */
+    private class Built(
+        val text: SpannableStringBuilder,
+        val marks: List<PageMark>,
+        val sources: List<SourceSpan>,
+        val verses: List<VerseSpan>,
+    )
 
     /**
      * The single source of truth for how an atom stream lays out: builds the
      * rendered [SpannableStringBuilder]. [BreakAtom]s start new lines (poetry
      * indent / paragraph / stanza); [HeadingAtom]s render as centered lines.
      * With [collectMarks] the char spans a finger can land on — a heading's
-     * cross-reference links, a footnote caller — are recorded as [PageMark]s, and the
-     * scripture's own words as [SourceSpan]s.
+     * cross-reference links, a footnote caller, a verse's number — are recorded as [PageMark]s,
+     * the scripture's own words as [SourceSpan]s, and its verses as [VerseSpan]s: [running] is
+     * the verse the first word belongs to when no number stands before it, 0 for none.
      */
-    private fun build(atoms: List<Atom>, collectMarks: Boolean): Built {
+    private fun build(atoms: List<Atom>, collectMarks: Boolean, running: Int = 0): Built {
         val sb = SpannableStringBuilder()
         val marks = ArrayList<PageMark>()
         val sources = ArrayList<SourceSpan>()
+        val verses = ArrayList<VerseSpan>()
+        var verse = running
+        var verseStart = -1 // where the open span of [verse] began; -1 = none open
         var atLineStart = true
         var lineStart = 0
         var lineFlow = Flow.PARAGRAPH
 
+        fun openVerse() {
+            if (collectMarks && verse != 0 && verseStart < 0) verseStart = sb.length
+        }
+        fun closeVerse() {
+            if (verseStart in 0 until sb.length) verses.add(VerseSpan(verse, verseStart, sb.length))
+            verseStart = -1
+        }
         fun closeLine() {
             if (sb.length > lineStart) applyFlow(sb, lineStart, sb.length, lineFlow)
         }
@@ -125,6 +141,7 @@ class ReaderTypography(context: Context) : BodyMeasurer {
                     lineFlow = atom.flow
                 }
                 is HeadingAtom -> {
+                    closeVerse()
                     newline()
                     if (sb.isNotEmpty()) { sb.append('\n'); lineStart = sb.length } // gap above
                     val start = sb.length
@@ -161,9 +178,13 @@ class ReaderTypography(context: Context) : BodyMeasurer {
                     atLineStart = true
                 }
                 is NumberAtom -> {
+                    closeVerse()
+                    verse = atom.verseKey
                     if (!atLineStart) sb.append(' ')
+                    openVerse()
                     val start = sb.length
                     sb.append(atom.number.toString())
+                    if (collectMarks) marks.add(PageMark.Number(start, sb.length, atom.verseKey))
                     sb.setSpan(RelativeSizeSpan(0.62f), start, sb.length, EXCL)
                     sb.setSpan(StyleSpan(Typeface.BOLD), start, sb.length, EXCL)
                     sb.setSpan(SuperscriptSpan(), start, sb.length, EXCL)
@@ -171,6 +192,7 @@ class ReaderTypography(context: Context) : BodyMeasurer {
                 }
                 is WordAtom -> {
                     if (!atLineStart) sb.append(' ')
+                    openVerse()
                     if (collectMarks && atom.blockId > 0) {
                         sources.add(SourceSpan(sb.length, sb.length + atom.word.length, atom.blockId, atom.blockStart))
                     }
@@ -189,9 +211,10 @@ class ReaderTypography(context: Context) : BodyMeasurer {
                 }
             }
         }
+        closeVerse()
         closeLine()
         if (sb.isNotEmpty()) sb.setSpan(LineHeightSpan.Standard(lineHeightPx), 0, sb.length, INCL)
-        return Built(sb, marks, sources)
+        return Built(sb, marks, sources, verses)
     }
 
     /** Applies a line's leading margin (poetry indent / paragraph first-line indent). */
@@ -223,14 +246,16 @@ class ReaderTypography(context: Context) : BodyMeasurer {
         layout(build(atoms, collectMarks = false).text, body, width, Layout.Alignment.ALIGN_NORMAL)
 
     /**
-     * A page to be **drawn**: the layout, and the [PageMark]s and [SourceSpan]s a tap and a
-     * press on it are tested against — char offsets into this very layout's text. [heading] is
-     * the book title and the chapter number over a chapter's first page.
+     * A page to be **drawn**: the layout, the [PageMark]s and [SourceSpan]s a tap and a
+     * press on it are tested against, and the [VerseSpan]s a pick is marked by — char offsets into
+     * this very layout's text. [running] is the verse that runs on from the page before
+     * ([ChapterPaginator.runningVerses]); [heading] is the book title and the chapter number over
+     * a chapter's first page.
      */
-    fun bodyPage(atoms: List<Atom>, width: Int, heading: Pair<StaticLayout, StaticLayout>? = null): ReaderPage {
-        val built = build(atoms, collectMarks = true)
+    fun bodyPage(atoms: List<Atom>, width: Int, running: Int, heading: Pair<StaticLayout, StaticLayout>? = null): ReaderPage {
+        val built = build(atoms, collectMarks = true, running)
         val body = layout(built.text, body, width, Layout.Alignment.ALIGN_NORMAL)
-        return ReaderPage(body, heading?.first, heading?.second, built.marks, built.sources)
+        return ReaderPage(body, heading?.first, heading?.second, built.marks, built.sources, built.verses)
     }
 
     /** Rendered height of atoms [start, start+count), measured exactly as drawn. */

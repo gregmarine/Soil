@@ -119,6 +119,10 @@ class BibleActivity : AppCompatActivity() {
 
     private var pageIndex = 0
 
+    /** The verses picked by their numbers, of the chapter or the passage on screen. They outlive
+     *  a page turn and the bars going; another chapter or passage starts with none. */
+    private var picked: Set<Int> = emptySet()
+
     /** A chapter-mode landing from our own Full chapter button, read from the Intent in
      *  [onCreate]; null for every other launch. Its presence wins over a wire. */
     private var landing: Landing? = null
@@ -245,6 +249,8 @@ class BibleActivity : AppCompatActivity() {
         binding.btnSearch.setOnLongClickListener { hint(R.string.cd_bible_search) }
         binding.btnFullChapter.setOnClickListener { openFullChapter() }
         binding.btnFullChapter.setOnLongClickListener { hint(R.string.bible_full_chapter) }
+        binding.btnClearPicks.setOnClickListener { pick(emptySet()) }
+        binding.btnClearPicks.setOnLongClickListener { hint(R.string.cd_bible_clear_picks) }
         binding.btnCopy.visibility = View.VISIBLE
         binding.btnCopy.setOnClickListener { copyPassage() }
         binding.btnCopy.setOnLongClickListener { hint(R.string.cd_bible_copy) }
@@ -257,7 +263,7 @@ class BibleActivity : AppCompatActivity() {
         binding.btnNextPage.setOnLongClickListener { hint(R.string.cd_bible_next_page) }
         for (button in listOf<View>(
             binding.btnBack, binding.btnContents, binding.btnSearch, binding.btnRecents,
-            binding.btnFullChapter, binding.btnCopy, binding.btnPrevPage, binding.btnNextPage, binding.btnNotes,
+            binding.btnClearPicks, binding.btnFullChapter, binding.btnCopy, binding.btnPrevPage, binding.btnNextPage, binding.btnNotes,
         )) {
             TooltipCompat.setTooltipText(button, button.contentDescription)
         }
@@ -276,7 +282,7 @@ class BibleActivity : AppCompatActivity() {
             listOf(binding.topBarRow, binding.topLine, binding.pagerLine, binding.pager),
             entries = {
                 listOfNotNull(
-                    binding.btnBack, seedling, binding.btnContents, binding.btnFullChapter,
+                    binding.btnBack, seedling, binding.btnContents, binding.btnClearPicks, binding.btnFullChapter,
                     binding.btnSearch, binding.btnRecents, binding.btnCopy, binding.btnNotes,
                 ).map { TextChrome.Entry(it) }
             },
@@ -414,6 +420,7 @@ class BibleActivity : AppCompatActivity() {
             loading = false
             built
                 .onSuccess { pages ->
+                    if (chapter?.ref != pages.ref) pick(emptySet())
                     chapter = pages
                     // A chapter established: whatever passage stood here is over. Done on SUCCESS
                     // only: a failed open must leave the screen as it was.
@@ -458,6 +465,7 @@ class BibleActivity : AppCompatActivity() {
             loading = false
             built
                 .onSuccess { pages ->
+                    if (passage?.wire != pages.wire) pick(emptySet())
                     passage = pages
                     chapter = null
                     Slog.d(TAG) { "passage: ${pages.size} page(s) in ${SystemClock.elapsedRealtime() - began} ms" }
@@ -627,15 +635,25 @@ class BibleActivity : AppCompatActivity() {
 
     // --- Copy ---------------------------------------------------------------
 
+    /** [next] are the picked verses: marked on the page, and Clear is there while there are any. */
+    private fun pick(next: Set<Int>) {
+        picked = next
+        readerView.mark(next)
+        binding.btnClearPicks.visibility = if (next.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun verseRuns(): List<List<Int>> = passage?.verseRuns ?: chapter?.verseRuns.orEmpty()
+
     /**
-     * **Copy**: the passage on screen, or the chapter being read as a whole chapter, to Soil's
-     * clipboard in the `bible` kind's slot, with its words, so a notebook or a document pastes
+     * **Copy**: the picked verses, or with none the passage on screen, or the chapter being read
+     * as a whole chapter, to Soil's clipboard in the `bible` kind's slot, with its words, so a notebook or a document pastes
      * it as the reference alone or the verses too without asking here again. The reader stays
      * where it is. A tap before anything is open, or while a load runs, does nothing.
      */
     private fun copyPassage() {
         if (loading || copying) return
-        val passages = passage?.let { ReferenceCodec.decode(it.wire) }
+        val passages = VersePicks.passages(verseRuns(), picked).ifEmpty { null }
+            ?: passage?.let { ReferenceCodec.decode(it.wire) }
             ?: chapter?.ref?.let { listOf(ReferenceCodec.wholeChapter(it)) }
             ?: return
         val wire = ReferenceCodec.encode(passages)
@@ -835,13 +853,18 @@ class BibleActivity : AppCompatActivity() {
 
     // --- cross references -----------------------------------------------------
 
-    /** A finger tap on the page. Only a chapter page has anything to hit: the `\r` lines'
-     *  references and the footnote callers. A tap on nothing is a no-op. */
+    /** A tap on the page: a chapter's `\r` lines' references and footnote callers, and in both
+     *  views the verse numbers. A tap on nothing is half of a double-tap. */
     private fun onPageTap(x: Float, y: Float) {
         if (loading) return
         val mark = if (passage != null) null else readerView.markAt(x, y)
-        if (mark == null) { blankTap(x, y); return }
+        if (mark == null) {
+            val verse = readerView.verseNumberAt(x, y)
+            if (verse != null) pick(VersePicks.tap(verseRuns(), picked, verse)) else blankTap(x, y)
+            return
+        }
         when (mark) {
+            is PageMark.Number -> Unit // never markAt's: the number has room of its own
             is PageMark.Reference -> {
                 Slog.d(TAG) { "cross-reference tap" }
                 openPassageOver(XrefWire.of(mark.targetStartKey, mark.targetEndKey))

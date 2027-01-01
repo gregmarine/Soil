@@ -2,8 +2,8 @@
 <!--
   The Bible reader: a screen with no paper on it, so there is no full-bleed surface and no EPD
   handoff, an ordinary vertical stack of chrome. Top to bottom: the top bar ([Back] [Contents] ·
-  title · [Full chapter] [Search] [Recents] [Copy]; the Full chapter button is GONE except in the
-  passage view) · the reader band (the ReaderView, added from code) · the pager, with Notes at its
+  title · [Clear] [Full chapter] [Search] [Recents] [Copy]; Full chapter is GONE except in the
+  passage view, and Clear except while verses are picked) · the reader band (the ReaderView, added from code) · the pager, with Notes at its
   end. Chrome sits flush at the top edge. Dividers are 1dp inkBlack.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -72,6 +72,15 @@
             android:layout_gravity="end|center_vertical"
             android:gravity="center_vertical"
             android:orientation="horizontal">
+
+            <!-- Clear: lets every picked verse go. There only while there are some, and first in the
+                 group, so nothing beside it moves. -->
+            <androidx.appcompat.widget.AppCompatImageButton
+                android:id="@+id/btnClearPicks"
+                style="@style/Widget.Soil.ToolbarButton"
+                android:contentDescription="@string/cd_bible_clear_picks"
+                android:src="@drawable/ic_x"
+                android:visibility="gone" />
 
             <!-- The passage view's one door out: the book icon, on the bar as in the column. GONE
                  in the chapter view — never disabled (invisible on e-ink). -->

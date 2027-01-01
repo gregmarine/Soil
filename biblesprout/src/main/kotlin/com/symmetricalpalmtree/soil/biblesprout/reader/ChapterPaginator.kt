@@ -4,6 +4,7 @@ import com.symmetricalpalmtree.soil.bibleref.*
 
 import com.symmetricalpalmtree.soil.biblesprout.Footnote
 import com.symmetricalpalmtree.soil.biblesprout.RenderBlock
+import com.symmetricalpalmtree.soil.biblesprout.VerseMark
 import com.symmetricalpalmtree.soil.biblesprout.Xref
 
 /**
@@ -45,10 +46,13 @@ object ChapterPaginator {
         val notesByBlock = footnotes.groupBy { it.blockId }
         val linksByBlock = xrefs.filter { it.fromBlock }.groupBy { it.sourceId }
         val atoms = ArrayList<Atom>()
+        // A superscription's own number, cut out of it: it stands where the psalm's words begin.
+        var opening: VerseMark? = null
         for (block in blocks) {
             val heading = headingFor(block, linksByBlock[block.id].orEmpty())
             if (heading != null) {
                 atoms.add(heading)
+                if (heading.kind == HeadingKind.SUPERSCRIPTION) opening = block.verses.lastOrNull()
                 continue
             }
             if (block.kind == "b") {
@@ -56,6 +60,8 @@ object ChapterPaginator {
                 continue
             }
             atoms.add(BreakAtom(flowFor(block.kind)))
+            opening?.let { if (block.verses.firstOrNull()?.start != 0) atoms.add(NumberAtom(it.number, it.verseKey)) }
+            opening = null
             tokenize(block, notesByBlock[block.id].orEmpty(), atoms)
         }
         return atoms
@@ -272,6 +278,17 @@ object ChapterPaginator {
             for (atom in page) if (atom is NumberAtom) carried = atom.number
         }
         return anchors
+    }
+
+    /**
+     * The key of the verse each page runs on with: the last one numbered on any page before it, 0
+     * where there is none.
+     */
+    fun runningVerses(pages: List<List<Atom>>): List<Int> {
+        var running = 0
+        return pages.map { page ->
+            running.also { page.forEach { if (it is NumberAtom) running = it.verseKey } }
+        }
     }
 
     /**

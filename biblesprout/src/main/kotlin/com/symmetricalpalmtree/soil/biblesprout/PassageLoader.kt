@@ -31,6 +31,8 @@ class PassagePages(
     val rendered: List<ReaderPage>,
     val openAt: ChapterRef,
     val openVerse: Int,
+    /** The verses each range of the reference shows, as the runs [VersePicks] works over. */
+    val verseRuns: List<List<Int>>,
 ) {
     val size: Int get() = pages.size
 }
@@ -117,12 +119,8 @@ class PassageLoader(private val chapters: ChapterLoader) {
     fun passage(wire: String, width: Int, height: Int): PassagePages {
         val passages = ReferenceCodec.decode(wire) ?: error("unreadable reference")
         return chapters.withSource { db, typo ->
-            val verses = ArrayList<VerseSlice>()
-            for (passage in passages) {
-                for (range in passage.ranges) {
-                    verses.addAll(db.slicesForRange(range.startKey, range.endKey))
-                }
-            }
+            val ranges = passages.flatMap { it.ranges }.map { db.slicesForRange(it.startKey, it.endKey) }
+            val verses = ranges.flatten()
             val (openAt, openVerse) = PassageAtoms.openAt(verses) ?: error("no verses for the reference")
             val atoms = PassageAtoms.atomsFor(verses)
             val safety = typo.dp(ChapterLoader.SAFETY_PAD_DP)
@@ -135,7 +133,8 @@ class PassageLoader(private val chapters: ChapterLoader) {
             )
             check(pages.isNotEmpty()) { "no pages for the reference" }
             // Laid out here, on IO: a page turn then costs one invalidate on Main.
-            val rendered = pages.map { typo.bodyPage(it, width) }
+            val running = ChapterPaginator.runningVerses(pages)
+            val rendered = pages.mapIndexed { index, page -> typo.bodyPage(page, width, running[index]) }
             PassagePages(
                 wire = wire,
                 label = ReferenceCodec.label(passages),
@@ -143,6 +142,7 @@ class PassageLoader(private val chapters: ChapterLoader) {
                 rendered = rendered,
                 openAt = openAt,
                 openVerse = openVerse,
+                verseRuns = ranges.map { range -> range.map { it.verseKey } },
             )
         }
     }
