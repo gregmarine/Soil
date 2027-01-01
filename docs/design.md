@@ -685,7 +685,7 @@ Greg's walk in Sketch on MINI (test 31):
 | 1 | Round at both ends on every device, so that the first mark never shifts (Greg) | `sketchsprout.md` |
 | 2 | On the Penstar eNote Mini, a dot pattern its panel does not refresh at the lift | `sketchsprout.md` |
 
-The corner mark, on the branch `corner-mark` (2027-01-01):
+The corner mark, on the branch `corner-mark` (2027-01-01), walked by Greg on the Nomad (tests 32 to 34):
 
 | Step | What | Document |
 |---|---|---|

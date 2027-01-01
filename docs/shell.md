@@ -124,7 +124,7 @@ whether there is a side menu as well: only on a Supernote.
 - In the Garden the seedling was already the button for the Garden itself. From the app drawer it
   still goes there; on the Garden it opens the menu.
 - Home on either menu goes to the Garden, also when the app drawer was the last view open
-  (proposed for the side menu, 2027-01-01).
+  (Greg, 2027-01-01).
 - A tap outside, or Back, closes it. Back from Settings goes to the Garden, as from the side menu.
 - The sketchbook has it like every paper screen (2026-12-31).
 - Nothing opens it from outside Sproutscape: no floating button and no edge gesture (Greg).
