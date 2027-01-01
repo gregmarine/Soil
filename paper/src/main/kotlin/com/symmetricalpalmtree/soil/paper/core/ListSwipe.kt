@@ -27,9 +27,10 @@ import android.view.ViewConfiguration
  * the distance rule is the region's, not the screen's: in the sidebar form of the Contents panel
  * the list is 60 % of the glass, and a swipe should be measured against the paper it is on.
  *
- * **Finger only.** A stylus sequence is dropped whole (the user's call): the pen writes, the hand
- * navigates, and that is the same division `PageGestures` draws on the page itself. The one
- * exception is a device without finger touch ([FingerTouch]), where the pen's **tap** counts.
+ * **Finger only.** A stylus sequence turns nothing (the user's call): the pen writes, the hand
+ * navigates, and that is the same division `PageGestures` draws on the page itself. Two
+ * exceptions: the pen's **tap** counts on a device without finger touch ([FingerTouch]), and its
+ * **hold** counts everywhere, for a host that asked for one.
  *
  * **Optionally vertical too.** A host that gives [onSwipeDown] / [onSwipeUp] gets the flip's rule
  * rotated 90° ([SwipeMath.vertical], judged against the region's *height*) — the Bible reader's
@@ -55,8 +56,9 @@ import android.view.ViewConfiguration
  *
  * **Optionally a long press** (the Bible's word panel). A host that gives [onLongPress] hears of
  * the same still finger while it is down, after the system's own long-press time, and the sequence
- * is then over: the lift that follows is no tap and no swipe. The pen's hold counts where its tap
- * does, on a device without finger touch.
+ * is then over: the lift that follows is no tap and no swipe. The pen's hold is the finger's, on
+ * every device (Greg, 2027-01-01), and a hand resting on the glass does not end it: the Supernote
+ * hands the two over in one stream, the pen as any pointer of it, or in two at once.
  */
 class ListSwipe(
     private val region: () -> View?,
@@ -81,8 +83,11 @@ class ListSwipe(
     private var minFlingVelocity = 0f
     private var touchSlop = 0f
 
-    /** The sequence is the pen's: a tap or a hold at most, and only on a device without finger touch. */
+    /** The sequence is the pen's: a hold at most, and a tap on a device without finger touch. */
     private var stylus = false
+
+    /** The pointer the sequence follows: the first one down, or the pen's. */
+    private var pointerId = 0
 
     /** Still a candidate tap or hold: one finger, never moved past the slop. Dead once either fails. */
     private var tapAlive = false
@@ -96,8 +101,13 @@ class ListSwipe(
             val view = heldOn
             clear()
             if (view != null) at(view, x, y, onLongPress)
+        } else {
+            heldOn = null
         }
     }
+
+    /** A pen's hold is being timed: what a hand does meanwhile is not the host's business. */
+    private val penHolding get() = active && stylus && tapAlive && heldOn != null
 
     private val bounds = IntArray(2)
 
@@ -108,39 +118,35 @@ class ListSwipe(
     private var twoFingerTracker: VelocityTracker? = null
 
     fun onTouchEvent(ev: MotionEvent) {
+        // The hand's own stream beside the pen's. Its cancel is not passed over: on the Supernote
+        // that is how the pen's sequence is taken away.
+        if (penHolding && ev.actionMasked != MotionEvent.ACTION_CANCEL &&
+            (0 until ev.pointerCount).none { isStylus(ev, it) }
+        ) return
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 clear()
                 clearTwoFinger()
-                val view = region() ?: return
-                stylus = isStylus(ev)
-                // Without finger touch the pen is what taps and holds, and no more: its drags turn nothing.
-                if (stylus && !(FingerTouch.absent && (onTap != null || onLongPress != null))) return
-                if (standDown() || !inRegion(view, ev)) return
-                if (minFlingVelocity == 0f) {
-                    val config = ViewConfiguration.get(view.context)
-                    minFlingVelocity = config.scaledMinimumFlingVelocity * SwipeMath.MIN_VELOCITY_MULT
-                    touchSlop = config.scaledTouchSlop.toFloat()
-                }
-                active = true
-                tapAlive = onTap != null || onLongPress != null
-                startX = ev.rawX; startY = ev.rawY
-                regionWidth = view.width.toFloat()
-                regionHeight = view.height.toFloat()
-                tracker = VelocityTracker.obtain().also { it.addMovement(ev) }
-                if (onLongPress != null) {
-                    heldOn = view
-                    view.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
-                }
+                arm(ev)
             }
             MotionEvent.ACTION_MOVE -> {
                 if (active) tracker?.addMovement(ev)
-                if (tapAlive && (kotlin.math.abs(ev.rawX - startX) > touchSlop ||
-                        kotlin.math.abs(ev.rawY - startY) > touchSlop)
+                val index = ev.findPointerIndex(pointerId)
+                if (tapAlive && (index < 0 || kotlin.math.abs(ev.getRawX(index) - startX) > touchSlop ||
+                        kotlin.math.abs(ev.getRawY(index) - startY) > touchSlop)
                 ) tapAlive = false
                 if (twoFingerActive && ev.pointerCount >= 2) twoFingerTracker?.addMovement(ev)
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
+                // The pen landing beside a resting hand begins its own sequence; a hand landing
+                // beside the pen is no second finger.
+                if (isStylus(ev, ev.actionIndex)) {
+                    clear()
+                    clearTwoFinger()
+                    arm(ev)
+                    return
+                }
+                if (stylus && active) return
                 // A second finger landing on an already-qualifying swipe is a late arrival, not a
                 // gesture of its own: commit the flip before it is lost, then stand the rest of
                 // the sequence down. Only a one-finger drag that did NOT qualify can become a
@@ -159,6 +165,10 @@ class ListSwipe(
                 }
             }
             MotionEvent.ACTION_POINTER_UP -> {
+                if (stylus && active) {
+                    if (ev.getPointerId(ev.actionIndex) == pointerId) clear()
+                    return
+                }
                 // Back down to one finger: the two-finger swipe is over, judge it now.
                 if (twoFingerActive && ev.pointerCount == 2) {
                     commitTwoFinger(ev)
@@ -167,11 +177,38 @@ class ListSwipe(
             }
             MotionEvent.ACTION_UP -> {
                 val committed = commit(ev)
-                if (!committed && tapAlive && active && !standDown()) tap(ev)
+                // The pen's tap is a tap only where there is no finger to make one.
+                if (!committed && tapAlive && active && !standDown() && (!stylus || FingerTouch.absent)) tap(ev)
                 clear()
                 clearTwoFinger()
             }
             MotionEvent.ACTION_CANCEL -> { clear(); clearTwoFinger() }
+        }
+    }
+
+    /** Begins a sequence on the pointer that just landed, if the host has a use for it. */
+    private fun arm(ev: MotionEvent) {
+        val view = region() ?: return
+        val index = ev.actionIndex
+        stylus = isStylus(ev, index)
+        // The pen holds, and taps where there is no finger to; its drags turn nothing.
+        if (stylus && onLongPress == null && !(FingerTouch.absent && onTap != null)) return
+        if (standDown() || !inRegion(view, ev.getRawX(index), ev.getRawY(index))) return
+        if (minFlingVelocity == 0f) {
+            val config = ViewConfiguration.get(view.context)
+            minFlingVelocity = config.scaledMinimumFlingVelocity * SwipeMath.MIN_VELOCITY_MULT
+            touchSlop = config.scaledTouchSlop.toFloat()
+        }
+        active = true
+        pointerId = ev.getPointerId(index)
+        tapAlive = onTap != null || onLongPress != null
+        startX = ev.getRawX(index); startY = ev.getRawY(index)
+        regionWidth = view.width.toFloat()
+        regionHeight = view.height.toFloat()
+        tracker = VelocityTracker.obtain().also { it.addMovement(ev) }
+        if (onLongPress != null) {
+            heldOn = view
+            view.postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
         }
     }
 
@@ -226,17 +263,16 @@ class ListSwipe(
         twoFingerTracker?.recycle(); twoFingerTracker = null
     }
 
-    private fun isStylus(ev: MotionEvent): Boolean {
-        val t = ev.getToolType(0)
+    private fun isStylus(ev: MotionEvent, index: Int): Boolean {
+        val t = ev.getToolType(index)
         return t == MotionEvent.TOOL_TYPE_STYLUS || t == MotionEvent.TOOL_TYPE_ERASER
     }
 
     /** The DOWN in screen coordinates against the region's own place on the glass — a Dialog's
      *  window and an Activity's both report `rawX`/`rawY` there, so one test covers both. */
-    private fun inRegion(view: View, ev: MotionEvent): Boolean {
+    private fun inRegion(view: View, x: Float, y: Float): Boolean {
         if (view.width == 0 || view.height == 0 || view.visibility != View.VISIBLE) return false
         view.getLocationOnScreen(bounds)
-        val x = ev.rawX; val y = ev.rawY
         return x >= bounds[0] && x < bounds[0] + view.width &&
             y >= bounds[1] && y < bounds[1] + view.height
     }

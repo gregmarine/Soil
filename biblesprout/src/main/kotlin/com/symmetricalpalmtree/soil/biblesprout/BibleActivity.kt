@@ -905,7 +905,7 @@ class BibleActivity : AppCompatActivity() {
     // --- the original words -------------------------------------------------
 
     /**
-     * A finger, or MINI's pen, held still on a word, in the chapter or in a passage: the original
+     * A finger or the pen held still on a word, in the chapter or in a passage: the original
      * word behind it, in a [WordPopup] by its line. Anything that is not a word of scripture, and
      * the few English words with no original of their own, do nothing. **Never logged**, neither
      * the word nor where.

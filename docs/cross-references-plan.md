@@ -125,7 +125,7 @@ with that id, which Soil has already attached.
 Full chapter's icon. The builder brought into `tools/bible` with a compact word layer (glossed
 words only, FTS4 kept) and the lexicon builder beside it, with their tests. `bsb.bible` rebuilt
 with words; `strongs.lexicon` bundled and installed the same way. Word atoms carry their block
-address in both views, the passage view included. Long press, and the pen held still on MINI, opens
+address in both views, the passage view included. Long press, by the finger or the pen on every device, opens
 the word panel: bordered, no dim, Hebrew kept from flipping the line. No commentary button.
 
 *Done when* a word in Genesis 1, in John 1, in a Psalm's title and in a passage each open the right
@@ -222,7 +222,7 @@ order among themselves.
 
 | Phase | Standing |
 |---|---|
-| 1 | Built 2027-01-01: tests and both builds green, checked over adb on the Nomad and MINI. Waiting for Greg's walk |
+| 1 | Built 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI. Added at the walk: the pen's hold on every device, waiting for his pen on the Nomad |
 | 2 to 12 | Not begun |
 
 **Learned in phase 1**

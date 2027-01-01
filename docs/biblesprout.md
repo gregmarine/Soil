@@ -50,7 +50,7 @@ after it; a lease that arrives after the screen has gone is closed at once.
 
 ## The word behind a word
 
-A finger held still on a word, or MINI's pen, opens the original word behind it (2027-01-01): the
+A finger or the pen held still on a word, on any device, opens the original word behind it (2027-01-01): the
 English that word became, which is often more than the one pressed ("In the beginning"), the form
 that stands in the verse and its transliteration, its parsing, and its entry in Strong's: root
 word, definition, derivation, how the King James renders it, and the number. It works in a chapter,
@@ -76,8 +76,9 @@ until it is asked.
   Any entry longer than the glass scrolls under its heading. Hebrew is wrapped as its own run in
   views pinned left to right, or it turns the line round and takes the brackets with it.
 - **The hold** is `ListSwipe`'s, in `:paper`: the same still finger its tap is made of, after the
-  system's long-press time. What follows it is no tap and no swipe. The pen's hold counts only
-  where its tap does, on a device without finger touch.
+  system's long-press time. What follows it is no tap and no swipe. The pen's hold is the
+  finger's on every device (Greg, 2027-01-01), and a hand resting on the glass does not end it;
+  its tap still counts only on a device without finger touch.
 
 Full chapter, in a passage, is the book icon on the bar as it is in the column.
 
