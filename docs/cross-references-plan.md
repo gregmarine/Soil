@@ -226,7 +226,7 @@ order among themselves.
 |---|---|
 | 1 | Done 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI. Added at the walk, and walked on the Nomad: the pen's hold and its taps do in the Bible what the finger's do, on every device |
 | 2 | Done 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI |
-| 3 | Built 2027-01-01: tests and both builds green, tried over adb on the Nomad and MINI. Not yet walked |
+| 3 | Done 2027-01-01: tests and both builds green, walked by Greg on the Nomad and MINI; Copy and Paste on MINI alone |
 | 4 to 12 | Not begun |
 
 **Learned in phase 1**
@@ -249,8 +249,8 @@ order among themselves.
 
 **Learned in phase 3**
 
-- Proposed by the build, for the walk: the mark is a line under the verse, and one tap on an ✕ on the
-  top bar, there only while verses are picked, clears them.
+- Chosen by the build and passed at the walk: the mark is a line under the verse, and one tap on an ✕
+  on the top bar, there only while verses are picked, clears them.
 - 116 titled psalms, and Zechariah 12, never showed a number for verse 1. They do now.
 - For phases 5 and 6: `VersePicks.passages(verseRuns(), picked)` is the picks as a reference, empty for none.
 - The Nomad's debug Soil has no library, so nothing that asks Soil can be walked there: Copy is refused.
