@@ -99,7 +99,12 @@ corner mark on every device, and the quick menu behind the seedling is on the Su
 trial beside the side menu. On the Nomad as release builds still numbered 1.0.0; no release has
 been made since. `docs/design.md` §16 lists the steps.
 
-**Nothing further is granted.** Do not write a plan, open a branch or start anything, from the
+**The references effort is granted** (Greg, 2027-01-01), on the branch `references`: Strong's in
+the Bible, picking verses, and one References panel in every app with references attached from
+either end. Twelve phases, one a session, walked on the Nomad and MINI.
+`docs/cross-references-plan.md` is the plan, with its decisions and its ledger.
+
+**Nothing beyond it is granted.** Do not write a plan, open a branch or start anything, from the
 design or from `BACKLOG.md`, until Greg asks for it. When he does: a branch for the work, merged
 when he is happy with it, not before.
 

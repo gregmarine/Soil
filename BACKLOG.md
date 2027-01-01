@@ -247,7 +247,10 @@ sheet; `scratchpad.md`). What remains is retiring the notebook's Send to Scratch
 - **A text size setting in the reader.** SN fixed 30sp at 1.5; it stays fixed.
 - **Red letters.** Stored in the Bible, never rendered, as in SN.
 - **A second translation.** The BSB alone; the builder takes any USFM, the reader one file.
-- **Commentaries**, as the design says: may come later.
+- **Commentaries**, as the design says: may come later. When they do, a commentary is a source
+  for the **References** panel (Greg, 2027-01-01): what it says on the verses on screen is listed
+  there as a set of its own, beside the person's references and the Bible text's own
+  cross-references.
 - **References linked in a notebook's text objects.** A typed text on a page is not read for
   references; only a document's words are. A text object's reference is linked through the
   Insert bar's Bible reference, or by lassoing handwriting.
@@ -266,6 +269,8 @@ sheet; `scratchpad.md`). What remains is retiring the notebook's Send to Scratch
 - **A date-change receiver.** Today's ring is re-read when the screen resumes, as in SN; a day
   that rolls over while the calendar is in front shows it on the next navigation.
 - **Multiple calendars**: as above.
+- **References on an event** (Greg, 2027-01-01). A month, a week and a day take references; an
+  event does not yet. Wanted: on all occurrences of a repeating event, or on one of them.
 - **A typed date linking on its own.** A date in a document's prose is too common to link
   unasked; the Link tool's Choose a day, a typed `cal:` address, and the notebook picker's
   Calendar day shelf are the roads.
