@@ -251,6 +251,15 @@ sheet; `scratchpad.md`). What remains is retiring the notebook's Send to Scratch
   for the **References** panel (Greg, 2027-01-01): what it says on the verses on screen is listed
   there as a set of its own, beside the person's references and the Bible text's own
   cross-references.
+- **A Strong's number used in more than 300 verses** (Greg, 2027-01-01). To be resolved: the list
+  behind the number stops at the first 300 in Bible order and says so, and the rest cannot be
+  reached from it. 186 of the 13,770 numbers run past it, the Greek article furthest at 5,364
+  verses. How the rest are reached is not decided.
+- **What a tap on a verse in that list opens** (Greg, 2027-01-01). To be resolved: it opens the
+  chapter at the page the verse is on, where the verse is hard to find quickly. Greg's idea, not
+  yet decided: open the verse alone, in the passage view, with its Full chapter button for the
+  rest. A Search result lands on a chapter's page in the same way, and whether it should change
+  too goes with this.
 - **References linked in a notebook's text objects.** A typed text on a page is not read for
   references; only a document's words are. A text object's reference is linked through the
   Insert bar's Bible reference, or by lassoing handwriting.
